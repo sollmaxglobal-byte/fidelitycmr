@@ -18,7 +18,7 @@ export function OpsOverviewTab({
   onExpired: () => void;
 }) {
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [selected, setSelected] = useState("REM-91076436");
+  const [selected, setSelected] = useState("");
   const [update, setUpdate] = useState({ status: "On The Way", location: "", comment: "" });
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,6 +28,11 @@ export function OpsOverviewTab({
       try {
         const data = await opsOverview({ data: { token: activeToken } });
         setOverview(data);
+        setSelected((current) =>
+          data.shipments.some((shipment) => shipment.trackingNumber === current)
+            ? current
+            : (data.shipments[0]?.trackingNumber ?? ""),
+        );
       } catch {
         onExpired();
       }
@@ -68,6 +73,13 @@ export function OpsOverviewTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
+                {overview.shipments.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="py-4 text-center text-sm text-slate-500">
+                      No shipments yet. Create one in the New shipment tab.
+                    </td>
+                  </tr>
+                )}
                 {overview.shipments.map((shipment) => (
                   <tr
                     key={shipment.trackingNumber}
@@ -92,7 +104,9 @@ export function OpsOverviewTab({
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">New update for {selected}</h2>
+          <h2 className="text-lg font-semibold text-slate-900">
+            {selected ? `New update for ${selected}` : "Publish a tracking update"}
+          </h2>
           <p className="mt-1 text-sm text-slate-600">
             Publishing an update emails every subscribed customer automatically.
           </p>
@@ -167,7 +181,7 @@ export function OpsOverviewTab({
             <div className="sm:col-span-2">
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || !selected}
                 className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" /> Publish update

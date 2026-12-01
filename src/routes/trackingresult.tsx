@@ -131,11 +131,10 @@ function TrackingResultPage() {
             <Box className="mx-auto h-10 w-10 text-blue-600" />
             <h2 className="mt-4 text-xl font-semibold text-slate-900">{state.error}</h2>
             <p className="mt-2 text-sm text-slate-600">
-              Check the number on your shipping confirmation email and try again, or use the demo
-              number below.
+              Check the number on your shipping confirmation email and try again.
             </p>
             <div className="mt-6">
-              <TrackForm variant="page" defaultValue="REM-91076436" />
+              <TrackForm variant="page" />
             </div>
           </div>
         )}

@@ -102,7 +102,7 @@ export function OpsNewShipmentTab({
             required
             value={form.number}
             onChange={(event) => set("number", event.target.value)}
-            placeholder="e.g. REM-91076437"
+            placeholder="e.g. NAV-100245"
             className={`${field} mt-1`}
           />
         </label>
