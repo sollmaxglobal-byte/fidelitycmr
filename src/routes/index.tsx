@@ -247,10 +247,6 @@ function HomePage() {
             </p>
           </div>
           <TrackForm variant="page" />
-          <p className="mt-3 text-center text-xs text-slate-500">
-            Try the live demo tracking number{" "}
-            <strong className="text-slate-700">REM-91076436</strong>
-          </p>
         </div>
       </section>
 

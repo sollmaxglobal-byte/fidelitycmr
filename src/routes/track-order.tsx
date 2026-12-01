@@ -77,9 +77,6 @@ function TrackOrderPage() {
                 Tracking Number
               </label>
               <TrackForm variant="page" />
-              <p className="mt-3 text-xs text-slate-500">
-                Demo tracking number: <strong className="text-slate-700">REM-91076436</strong>
-              </p>
             </div>
           </div>
 

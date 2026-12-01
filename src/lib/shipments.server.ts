@@ -1,12 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import {
-  seedShipments,
-  type Place,
-  type Shipment,
-  type ShipmentStatus,
-  type TrackingEvent,
-} from "@/data/shipments";
+import type { Place, Shipment, ShipmentStatus, TrackingEvent } from "@/data/shipments";
 import { confirmationEmail, deliverMail, updateEmail } from "@/lib/shippy-mail.server";
 
 export type Subscriber = { email: string; trackingNumber: string; createdAt: string };
@@ -32,12 +26,12 @@ async function load(): Promise<Store> {
     const raw = await fs.readFile(STORE_FILE, "utf8");
     const parsed = JSON.parse(raw) as Store;
     cache = {
-      shipments: parsed.shipments?.length ? parsed.shipments : seedShipments,
+      shipments: parsed.shipments ?? [],
       subscribers: parsed.subscribers ?? [],
       outbox: parsed.outbox ?? [],
     };
   } catch {
-    cache = { shipments: seedShipments, subscribers: [], outbox: [] };
+    cache = { shipments: [], subscribers: [], outbox: [] };
     await persist(cache);
   }
   return cache;
