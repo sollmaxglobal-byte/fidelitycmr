@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Loader2, PackagePlus } from "lucide-react";
+import { Loader2, PackagePlus, RefreshCw } from "lucide-react";
 import { SHIPMENT_STATUSES, SHIPPY_HUBS } from "@/data/shipments";
-import { opsCreateShipment } from "@/lib/shippy.functions";
+import { opsCreateShipment, opsNextTrackingNumber } from "@/lib/shippy.functions";
 
 const field =
   "w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
@@ -27,21 +27,38 @@ const initialForm = {
   comment: "",
 };
 
-export function OpsNewShipmentTab({
-  token,
-  onExpired,
-}: {
-  token: string;
-  onExpired: () => void;
-}) {
+export function OpsNewShipmentTab({ token, onExpired }: { token: string; onExpired: () => void }) {
   const [form, setForm] = useState(initialForm);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [created, setCreated] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   const set = (key: keyof typeof initialForm, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  const generate = useCallback(async () => {
+    setGenerating(true);
+    try {
+      const next = await opsNextTrackingNumber({ data: { token } });
+      if (next.ok) {
+        setForm((current) => ({ ...current, number: next.trackingNumber }));
+      } else {
+        setError(next.message);
+      }
+    } catch (err) {
+      const message = (err as Error).message;
+      if (/unauthor/i.test(message)) onExpired();
+      else setError(message);
+    } finally {
+      setGenerating(false);
+    }
+  }, [token, onExpired]);
+
+  useEffect(() => {
+    generate();
+  }, [generate]);
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -85,8 +102,19 @@ export function OpsNewShipmentTab({
               return;
             }
             setCreated(result.shipment.trackingNumber);
-            setNotice(`Tracking ${result.shipment.trackingNumber} is now live.`);
+            setNotice(
+              result.emailedTo
+                ? `Tracking ${result.shipment.trackingNumber} is now live. Confirmation email to ${result.emailedTo} ${
+                    result.emailStatus === "sent"
+                      ? "sent."
+                      : result.emailStatus === "queued"
+                        ? "queued (add a Resend key to deliver it)."
+                        : "could not be sent."
+                  }`
+                : `Tracking ${result.shipment.trackingNumber} is now live. Add a recipient email to notify the receiver.`,
+            );
             setForm({ ...initialForm, status: form.status, mode: form.mode });
+            generate();
           } catch (err) {
             const message = (err as Error).message;
             if (/unauthor/i.test(message)) onExpired();
@@ -96,16 +124,35 @@ export function OpsNewShipmentTab({
           }
         }}
       >
-        <label className="text-sm text-slate-600">
-          Tracking number
+        <div className="text-sm text-slate-600">
+          <div className="flex items-center justify-between gap-2">
+            <span>Tracking number</span>
+            <button
+              type="button"
+              onClick={generate}
+              disabled={generating}
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-60"
+            >
+              {generating ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3 w-3" />
+              )}
+              Generate
+            </button>
+          </div>
           <input
             required
             value={form.number}
             onChange={(event) => set("number", event.target.value)}
             placeholder="e.g. NAV-100245"
-            className={`${field} mt-1`}
+            className={`${field} mt-1 font-mono uppercase`}
           />
-        </label>
+          <span className="mt-1 block text-xs text-slate-500">
+            Auto-generated from the prefix and limit in Settings — never duplicated. You can still
+            edit it.
+          </span>
+        </div>
         <label className="text-sm text-slate-600">
           Status
           <select
@@ -262,7 +309,11 @@ export function OpsNewShipmentTab({
             disabled={busy}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <PackagePlus className="h-4 w-4" />
+            )}
             Add shipment
           </button>
         </div>

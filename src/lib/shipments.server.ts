@@ -1,7 +1,12 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Place, Shipment, ShipmentStatus, TrackingEvent } from "@/data/shipments";
-import { confirmationEmail, deliverMail, updateEmail } from "@/lib/shippy-mail.server";
+import {
+  confirmationEmail,
+  deliverMail,
+  shipmentCreatedEmail,
+  updateEmail,
+} from "@/lib/shippy-mail.server";
 
 export type Subscriber = { email: string; trackingNumber: string; createdAt: string };
 export type OutboxItem = {
@@ -53,6 +58,72 @@ function normalise(value: string) {
   return value.trim().toUpperCase();
 }
 
+/**
+ * Serialises writes so two admins creating shipments at the same moment can
+ * never be handed the same auto-generated tracking number.
+ */
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function withLock<T>(work: () => Promise<T>): Promise<T> {
+  const run = writeQueue.then(work, work);
+  writeQueue = run.catch(() => undefined);
+  return run;
+}
+
+function outboxEntry(to: string, subject: string, result: Awaited<ReturnType<typeof deliverMail>>) {
+  return {
+    id: `mail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    to,
+    subject,
+    status: result.status,
+    createdAt: new Date().toISOString(),
+    error: result.error,
+  };
+}
+
+/**
+ * Next free tracking number for the prefix/limit configured in the admin
+ * console. It continues from the highest serial already in use, never reuses a
+ * number, and wraps around to fill gaps once the limit is reached.
+ */
+export async function nextTrackingNumber() {
+  const store = await load();
+  const { normaliseTrackingPrefix, readSettings } = await import("@/lib/shippy-settings.server");
+  const settings = await readSettings();
+  const prefix = normaliseTrackingPrefix(settings.trackingPrefix);
+  const limit = Math.min(9_999_999, Math.max(1, Math.floor(Number(settings.trackingLimit) || 1)));
+  const pad = Math.max(4, String(limit).length);
+  const used = new Set(store.shipments.map((s) => normalise(s.trackingNumber)));
+
+  const serialOf = (value: string) => {
+    if (!value.startsWith(prefix)) return null;
+    const rest = value.slice(prefix.length);
+    return /^\d+$/.test(rest) ? Number(rest) : null;
+  };
+
+  let highest = 0;
+  for (const value of used) {
+    const serial = serialOf(value);
+    if (serial !== null) highest = Math.max(highest, serial);
+  }
+
+  const format = (serial: number) => `${prefix}${String(serial).padStart(pad, "0")}`;
+
+  for (let serial = highest + 1; serial <= limit; serial += 1) {
+    const candidate = format(serial);
+    if (!used.has(candidate)) return { ok: true as const, trackingNumber: candidate };
+  }
+  for (let serial = 1; serial <= Math.min(highest, limit); serial += 1) {
+    const candidate = format(serial);
+    if (!used.has(candidate)) return { ok: true as const, trackingNumber: candidate };
+  }
+
+  return {
+    ok: false as const,
+    message: `All tracking numbers up to ${limit} are in use. Raise the limit in Settings.`,
+  };
+}
+
 export async function findShipment(trackingNumber: string) {
   const store = await load();
   const shipment = store.shipments.find(
@@ -86,16 +157,9 @@ export async function addSubscriber(trackingNumber: string, email: string) {
     });
   }
 
-  const mail = confirmationEmail(shipment);
+  const mail = await confirmationEmail(shipment);
   const result = await deliverMail({ to: email, subject: mail.subject, html: mail.html });
-  store.outbox.unshift({
-    id: `mail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    to: email,
-    subject: mail.subject,
-    status: result.status,
-    createdAt: new Date().toISOString(),
-    error: result.error,
-  });
+  store.outbox.unshift(outboxEntry(email, mail.subject, result));
   store.outbox = store.outbox.slice(0, 40);
   await persist(store);
 
@@ -128,54 +192,81 @@ export async function createShipment(input: {
   recipientEmail: string;
   comment: string;
 }) {
-  const store = await load();
-  const exists = store.shipments.some(
-    (s) => normalise(s.trackingNumber) === normalise(input.trackingNumber),
-  );
-  if (exists) return { ok: false as const, message: "That tracking number already exists." };
+  return withLock(async () => {
+    const store = await load();
+    let trackingNumber = normalise(input.trackingNumber ?? "");
+    if (!trackingNumber) {
+      const generated = await nextTrackingNumber();
+      if (!generated.ok) return generated;
+      trackingNumber = generated.trackingNumber;
+    }
+    const exists = store.shipments.some((s) => normalise(s.trackingNumber) === trackingNumber);
+    if (exists) return { ok: false as const, message: "That tracking number already exists." };
 
-  const now = new Date().toISOString();
-  const shipment: Shipment = {
-    trackingNumber: input.trackingNumber,
-    status: input.status,
-    mode: input.mode,
-    weightKg: input.weightKg,
-    pieces: input.pieces,
-    dimensions: input.dimensions || "—",
-    shippedAt: now,
-    pickupAt: now,
-    expectedAt: input.expectedAt,
-    updatedAt: now,
-    origin: input.origin,
-    current: input.origin,
-    destination: input.destination,
-    sender: {
-      name: input.senderName || "—",
-      address: input.origin.label,
-      phone: input.senderPhone || "—",
-    },
-    recipient: {
-      name: input.recipientName || "—",
-      address: input.destination.label,
-      phone: input.recipientPhone || "—",
-      email: input.recipientEmail || undefined,
-    },
-    dutyFee: 0,
-    dutyPaid: false,
-    events: [
-      {
-        id: `${input.trackingNumber}-${Date.now()}`,
-        status: input.status,
-        location: input.origin.label,
-        comment: input.comment || "Shipment registered in the operations console.",
-        at: now,
+    const now = new Date().toISOString();
+    const shipment: Shipment = {
+      trackingNumber,
+      status: input.status,
+      mode: input.mode,
+      weightKg: input.weightKg,
+      pieces: input.pieces,
+      dimensions: input.dimensions || "—",
+      shippedAt: now,
+      pickupAt: now,
+      expectedAt: input.expectedAt,
+      updatedAt: now,
+      origin: input.origin,
+      current: input.origin,
+      destination: input.destination,
+      sender: {
+        name: input.senderName || "—",
+        address: input.origin.label,
+        phone: input.senderPhone || "—",
       },
-    ],
-  };
+      recipient: {
+        name: input.recipientName || "—",
+        address: input.destination.label,
+        phone: input.recipientPhone || "—",
+        email: input.recipientEmail || undefined,
+      },
+      dutyFee: 0,
+      dutyPaid: false,
+      events: [
+        {
+          id: `${trackingNumber}-${Date.now()}`,
+          status: input.status,
+          location: input.origin.label,
+          comment: input.comment || "Shipment registered in the operations console.",
+          at: now,
+        },
+      ],
+    };
 
-  store.shipments.unshift(shipment);
-  await persist(store);
-  return { ok: true as const, shipment };
+    store.shipments.unshift(shipment);
+
+    // Let the receiver know their shipment exists and how to follow it.
+    let emailStatus: "sent" | "queued" | "failed" | undefined;
+    const recipientEmail = shipment.recipient.email;
+    if (recipientEmail) {
+      try {
+        const mail = await shipmentCreatedEmail(shipment);
+        const result = await deliverMail({
+          to: recipientEmail,
+          subject: mail.subject,
+          html: mail.html,
+        });
+        emailStatus = result.status;
+        store.outbox.unshift(outboxEntry(recipientEmail, mail.subject, result));
+        store.outbox = store.outbox.slice(0, 40);
+      } catch (error) {
+        console.warn("[shipments] could not send creation email:", error);
+        emailStatus = "failed";
+      }
+    }
+
+    await persist(store);
+    return { ok: true as const, shipment, emailStatus, emailedTo: recipientEmail };
+  });
 }
 
 export async function addTrackingUpdate(input: {
@@ -208,7 +299,7 @@ export async function addTrackingUpdate(input: {
     shipment.current = shipment.destination;
   }
 
-  const mail = updateEmail(shipment, event);
+  const mail = await updateEmail(shipment, event);
   const recipients = store.subscribers.filter(
     (s) => normalise(s.trackingNumber) === normalise(shipment.trackingNumber),
   );
@@ -219,14 +310,7 @@ export async function addTrackingUpdate(input: {
       subject: mail.subject,
       html: mail.html,
     });
-    store.outbox.unshift({
-      id: `mail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      to: recipient.email,
-      subject: mail.subject,
-      status: result.status,
-      createdAt: new Date().toISOString(),
-      error: result.error,
-    });
+    store.outbox.unshift(outboxEntry(recipient.email, mail.subject, result));
   }
   store.outbox = store.outbox.slice(0, 40);
   await persist(store);

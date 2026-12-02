@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Loader2, MessageCircle, Save, Settings2 } from "lucide-react";
+import { ExternalLink, Hash, Loader2, MessageCircle, Save, Settings2 } from "lucide-react";
 import { opsSaveSettings, opsSettings } from "@/lib/shippy.functions";
 
 const field =
   "w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
 
 type Settings = Awaited<ReturnType<typeof opsSettings>>;
-type FormState = Settings & { newPassword: string };
+type FormState = Omit<Settings, "trackingLimit"> & { trackingLimit: string; newPassword: string };
 
 export function OpsSettingsTab({
   token,
@@ -27,7 +27,9 @@ export function OpsSettingsTab({
     (async () => {
       try {
         const data = await opsSettings({ data: { token } });
-        if (!cancelled) setForm({ ...data, newPassword: "" });
+        if (!cancelled) {
+          setForm({ ...data, trackingLimit: String(data.trackingLimit ?? ""), newPassword: "" });
+        }
       } catch {
         onExpired();
       }
@@ -61,6 +63,14 @@ export function OpsSettingsTab({
           className: "bg-amber-50 text-amber-700",
         };
 
+  const previewPrefix = form.trackingPrefix.trim().toUpperCase() || "NAV-";
+  const previewLimit = Math.min(
+    9_999_999,
+    Math.max(1, Math.floor(Number(form.trackingLimit) || 1)),
+  );
+  const previewPad = Math.max(4, String(previewLimit).length);
+  const nextPreview = `${previewPrefix}${"1".padStart(previewPad, "0")}`;
+
   return (
     <form
       className="space-y-6"
@@ -79,6 +89,9 @@ export function OpsSettingsTab({
               tawkEnabled: form.tawkEnabled,
               tawkPropertyId: form.tawkPropertyId,
               tawkWidgetId: form.tawkWidgetId,
+              trackingPrefix: form.trackingPrefix,
+              trackingLimit: Number(form.trackingLimit),
+              siteUrl: form.siteUrl,
               newPassword: form.newPassword,
             },
           });
@@ -142,6 +155,63 @@ export function OpsSettingsTab({
             />
           </label>
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+          <Hash className="h-5 w-5 text-blue-600" /> Tracking numbers
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Every new shipment receives the next free number in this series. Numbers already in use
+          are never issued twice.
+        </p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm text-slate-600">
+            Prefix
+            <input
+              value={form.trackingPrefix}
+              onChange={(event) => set("trackingPrefix", event.target.value)}
+              placeholder="NAV-"
+              maxLength={10}
+              className={`${field} mt-1 uppercase`}
+            />
+            <span className="mt-1 block text-xs text-slate-500">
+              Letters, digits and dashes. Example: NAV-
+            </span>
+          </label>
+          <label className="text-sm text-slate-600">
+            Number limit
+            <input
+              type="number"
+              min={1}
+              max={9999999}
+              value={form.trackingLimit}
+              onChange={(event) => set("trackingLimit", event.target.value)}
+              placeholder="999999"
+              className={`${field} mt-1`}
+            />
+            <span className="mt-1 block text-xs text-slate-500">
+              Highest number the generator may issue (1 – 9,999,999).
+            </span>
+          </label>
+          <label className="text-sm text-slate-600 sm:col-span-2">
+            Public site URL
+            <input
+              value={form.siteUrl}
+              onChange={(event) => set("siteUrl", event.target.value)}
+              placeholder="https://yourdomain.com"
+              className={`${field} mt-1`}
+            />
+            <span className="mt-1 block text-xs text-slate-500">
+              Used for the “Track your shipment” button in customer emails. Leave empty to send the
+              tracking number without a link.
+            </span>
+          </label>
+        </div>
+        <p className="mt-4 break-all rounded-lg bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100">
+          Number series: {nextPreview} → {previewPrefix}
+          {String(previewLimit).padStart(previewPad, "0")}
+        </p>
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

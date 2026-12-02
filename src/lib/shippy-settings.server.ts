@@ -17,6 +17,12 @@ export type ShippySettings = {
   tawkEnabled: boolean;
   tawkPropertyId: string;
   tawkWidgetId: string;
+  /** Prefix used for automatically generated tracking numbers, e.g. "NAV-". */
+  trackingPrefix: string;
+  /** Highest serial number the auto generator may reach, e.g. 999999. */
+  trackingLimit: number;
+  /** Public site address used for the "Track your shipment" button in emails. */
+  siteUrl: string;
 };
 
 export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash">;
@@ -40,7 +46,19 @@ function defaults(): ShippySettings {
     tawkEnabled: true,
     tawkPropertyId: "",
     tawkWidgetId: "",
+    trackingPrefix: "NAV-",
+    trackingLimit: 999999,
+    siteUrl: "",
   };
+}
+
+/** Keeps prefixes URL/email safe: letters, digits and dashes only. */
+export function normaliseTrackingPrefix(value: unknown) {
+  return String(value ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, "")
+    .slice(0, 10);
 }
 
 let cache: ShippySettings | null = null;

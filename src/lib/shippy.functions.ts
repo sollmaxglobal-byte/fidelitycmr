@@ -99,9 +99,8 @@ export const opsLogin = createServerFn({ method: "POST" })
     password: String(data.password ?? "").slice(0, 120),
   }))
   .handler(async ({ data }) => {
-    const { adminCredentials, hashPassword, opsToken } = await import(
-      "@/lib/shippy-settings.server"
-    );
+    const { adminCredentials, hashPassword, opsToken } =
+      await import("@/lib/shippy-settings.server");
     const creds = await adminCredentials();
     if (data.email !== creds.email || hashPassword(data.password) !== creds.passwordHash) {
       return { ok: false as const, message: "Incorrect email or password." };
@@ -183,8 +182,10 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
       const origin = hubByLabel.get(text(data.originLabel, 80));
       const destination = hubByLabel.get(text(data.destinationLabel, 80));
       if (!origin || !destination) throw new Error("Choose a valid origin and destination hub.");
+      // Empty means "let the server generate the next number" (prefix + limit
+      // come from the admin console settings).
       const number = trackingNumber(data.number);
-      if (number.length < 4) throw new Error("Enter a tracking number.");
+      if (number && number.length < 4) throw new Error("Enter a valid tracking number.");
       if (!SHIPMENT_STATUSES.includes(data.status as ShipmentStatus)) {
         throw new Error("Choose a valid status.");
       }
@@ -218,6 +219,14 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
     return createShipment(input);
   });
 
+export const opsNextTrackingNumber = createServerFn({ method: "POST" })
+  .inputValidator((data: { token: string }) => ({ token: text(data.token, 200) }))
+  .handler(async ({ data }) => {
+    await assertOpsToken(data.token);
+    const { nextTrackingNumber } = await import("@/lib/shipments.server");
+    return nextTrackingNumber();
+  });
+
 export const opsSettings = createServerFn({ method: "POST" })
   .inputValidator((data: { token: string }) => ({ token: text(data.token, 200) }))
   .handler(async ({ data }) => {
@@ -236,10 +245,27 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkEnabled: boolean;
       tawkPropertyId: string;
       tawkWidgetId: string;
+      trackingPrefix: string;
+      trackingLimit: number;
+      siteUrl: string;
       newPassword: string;
     }) => {
       const adminEmail = text(data.adminEmail, 120).toLowerCase();
       if (!EMAIL_RE.test(adminEmail)) throw new Error("Enter a valid admin email address.");
+      const trackingPrefix = String(data.trackingPrefix ?? "")
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, "")
+        .slice(0, 10);
+      if (!trackingPrefix) throw new Error("Enter a prefix for tracking numbers.");
+      const trackingLimit = Math.floor(Number(data.trackingLimit));
+      if (!Number.isFinite(trackingLimit) || trackingLimit < 1 || trackingLimit > 9_999_999) {
+        throw new Error("The tracking number limit must be between 1 and 9,999,999.");
+      }
+      const siteUrl = text(data.siteUrl, 200).replace(/\/+$/, "");
+      if (siteUrl && !/^https?:\/\/\S+$/i.test(siteUrl)) {
+        throw new Error("Enter the site URL starting with https://");
+      }
       const contactEmail = text(data.contactEmail, 120).toLowerCase();
       if (contactEmail && !EMAIL_RE.test(contactEmail)) {
         throw new Error("Enter a valid contact email address.");
@@ -256,6 +282,9 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
         tawkEnabled: data.tawkEnabled === true,
         tawkPropertyId: text(data.tawkPropertyId, 60),
         tawkWidgetId: text(data.tawkWidgetId, 60),
+        trackingPrefix,
+        trackingLimit,
+        siteUrl,
         newPassword,
       };
     },
@@ -270,6 +299,9 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkEnabled: data.tawkEnabled,
       tawkPropertyId: data.tawkPropertyId,
       tawkWidgetId: data.tawkWidgetId,
+      trackingPrefix: data.trackingPrefix,
+      trackingLimit: data.trackingLimit,
+      siteUrl: data.siteUrl,
       ...(data.newPassword ? { adminPasswordHash: hashPassword(data.newPassword) } : {}),
     });
     return { ok: true as const, token: await opsToken() };
