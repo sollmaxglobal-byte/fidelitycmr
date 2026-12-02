@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Shippy Express brand scale (matches the reference site's primary/secondary palette) */
+/* Navora Logistics brand scale (matches the reference site's primary/secondary palette) */
 @theme {
   --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
   --color-primary-50: #eff6ff;
@@ -384,7 +384,7 @@ html.app-standalone [contenteditable="true"] {
   -webkit-user-select: text;
 }
 
-/* Shippy Express storefront */
+/* Navora Logistics storefront */
 .shippy,
 .shippy h1,
 .shippy h2,

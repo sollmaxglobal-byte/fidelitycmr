@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { NavoraMark } from "@/components/shippy/NavoraLogo";
 
 // Keep the brand visible long enough to register, but never let it linger.
 const MIN_VISIBLE_MS = 650;
@@ -48,14 +49,10 @@ export function SitePreloader() {
   if (hidden) return null;
 
   return (
-    <div id="site-preloader" role="status" aria-label="Loading Shippy Express">
+    <div id="site-preloader" role="status" aria-label="Loading Navora Logistics">
       <div className="text-center">
         <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-primary-600">
-          <img
-            src="/shippy/logo-mark.jpg"
-            alt="Shippy Express"
-            className="h-12 w-12 animate-bounce object-contain"
-          />
+          <NavoraMark className="h-12 w-12 animate-bounce" />
         </div>
         <div className="mt-4 flex items-center justify-center space-x-2">
           {[0, 0.2, 0.4].map((delay) => (

@@ -6,11 +6,11 @@ import { submitContactMessage } from "@/lib/shippy.functions";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
+      { title: "Welcome to Navora Logistics - Premium Global Shipping Solutions" },
       {
         name: "description",
         content:
-          "Contact the Shippy Express team for shipping quotes, tracking help and logistics support.",
+          "Contact the Navora Logistics team for shipping quotes, tracking help and logistics support.",
       },
     ],
   }),
@@ -136,7 +136,7 @@ function ContactPage() {
                       <i className="fas fa-map-marker-alt text-xl text-white" />
                     </div>
                     <h3 className="mb-2 text-xl font-bold text-gray-900">Our Headquarters</h3>
-                    <p className="mb-2 font-medium text-primary-600">Shippy Express</p>
+                    <p className="mb-2 font-medium text-primary-600">Navora Logistics</p>
                     <p className="text-gray-700">San Diego- California</p>
                   </div>
                 </div>

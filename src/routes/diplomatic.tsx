@@ -4,11 +4,11 @@ import { ShippyLayout } from "@/components/shippy/ShippyLayout";
 export const Route = createFileRoute("/diplomatic")({
   head: () => ({
     meta: [
-      { title: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
+      { title: "Welcome to Navora Logistics - Premium Global Shipping Solutions" },
       {
         name: "description",
         content:
-          "Secure diplomatic bag, confidential mail and sensitive equipment delivery worldwide with Shippy Express.",
+          "Secure diplomatic bag, confidential mail and sensitive equipment delivery worldwide with Navora Logistics.",
       },
     ],
   }),
@@ -75,7 +75,7 @@ function DiplomaticPage() {
               <p className="text-justify">
                 Our service is global, including to hostile environments. We operate a secure,
                 flexible and cost-effective door-to-door global service by ground and air. Our
-                diplomatic courier services, known as the Shippy Express Messengers, make sure
+                diplomatic courier services, known as the Navora Logistics Messengers, make sure
                 sensitive material is always kept safe throughout its entire journey.
               </p>
               <p className="text-justify">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ShippyLogo } from "./ShippyLogo";
+import { NavoraLogo } from "./NavoraLogo";
 
 const serviceLinks = [
   { to: "/services", label: "Sea/Ocean Freight", icon: "fa-ship" },
@@ -95,7 +95,7 @@ export function ShippyHeader() {
           <div className="flex h-20 items-center justify-between">
             {/* Logo */}
             <div className="flex flex-shrink-0 items-center">
-              <ShippyLogo link />
+              <NavoraLogo link />
             </div>
 
             {/* Desktop Navigation */}

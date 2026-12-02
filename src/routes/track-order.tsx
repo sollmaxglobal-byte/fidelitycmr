@@ -5,10 +5,10 @@ import { ShippyLayout } from "@/components/shippy/ShippyLayout";
 export const Route = createFileRoute("/track-order")({
   head: () => ({
     meta: [
-      { title: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
+      { title: "Welcome to Navora Logistics - Premium Global Shipping Solutions" },
       {
         name: "description",
-        content: "Track your Shippy Express shipment in real time with your tracking number.",
+        content: "Track your Navora Logistics shipment in real time with your tracking number.",
       },
     ],
   }),

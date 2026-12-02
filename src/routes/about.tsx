@@ -5,11 +5,11 @@ import { ShippyLayout } from "@/components/shippy/ShippyLayout";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
+      { title: "Welcome to Navora Logistics - Premium Global Shipping Solutions" },
       {
         name: "description",
         content:
-          "Shippy Express is a privately owned, premier international freight forwarder, delivery and logistics service provider.",
+          "Navora Logistics is a privately owned, premier international freight forwarder, delivery and logistics service provider.",
       },
     ],
   }),
@@ -33,21 +33,21 @@ const achievements = [
 const testimonials = [
   {
     quote:
-      "Given my past experiences with other logistics companies, I can say without exception that the services provided by Shippy Express greatly exceed industry standards.",
+      "Given my past experiences with other logistics companies, I can say without exception that the services provided by Navora Logistics greatly exceed industry standards.",
     initials: "MP",
     name: "Monique Pete",
     role: "Logistics Manager, Martrax Inc.",
   },
   {
     quote:
-      "More than once, Shippy Express has 'saved the day', delivering our cargo on time with short notice. They have won my gratitude and loyalty with their 'can do' approach.",
+      "More than once, Navora Logistics has 'saved the day', delivering our cargo on time with short notice. They have won my gratitude and loyalty with their 'can do' approach.",
     initials: "SA",
     name: "Steve Anderson",
     role: "President/Owner, Duplication Factory",
   },
   {
     quote:
-      "I am very pleased with the service provided by Shippy Express. They find good carriers and use them regularly so we get a high level of service. Their communication is outstanding.",
+      "I am very pleased with the service provided by Navora Logistics. They find good carriers and use them regularly so we get a high level of service. Their communication is outstanding.",
     initials: "CB",
     name: "Cathy Beckman",
     role: "Logistics Team, Oxea Chemicals",
@@ -102,20 +102,20 @@ function AboutPage() {
                   Company Profile
                 </h2>
                 <h3 className="mb-6 text-xl font-semibold text-primary-600">
-                  Shippy Express is a privately owned, premier international freight forwarder,
+                  Navora Logistics is a privately owned, premier international freight forwarder,
                   delivery and logistics service provider.
                 </h3>
               </div>
               <div className="space-y-4 leading-relaxed text-gray-600">
                 <p>
-                  Shippy Express has extensive experience handling and delivery sensitive domestic
+                  Navora Logistics has extensive experience handling and delivery sensitive domestic
                   and industrial products including consumer technology products like networking
                   equipment, desktop and mobile computers, servers, cell phones and more.
                 </p>
                 <p>
-                  Shippy Express delivers real-time, actionable information reliably and ensures
+                  Navora Logistics delivers real-time, actionable information reliably and ensures
                   optimal efficiency and on-time activities by utilizing advanced, custom software
-                  systems. Fully EDI capable, Shippy Express's systems interface with your trading
+                  systems. Fully EDI capable, Navora Logistics's systems interface with your trading
                   partners to provide unprecedented product visibility throughout the entire supply
                   chain.
                 </p>
@@ -244,7 +244,7 @@ function AboutPage() {
               </div>
               <div className="space-y-4 leading-relaxed text-gray-600">
                 <p>
-                  At Shippy Express, ensuring the safety of our customers, employees and our
+                  At Navora Logistics, ensuring the safety of our customers, employees and our
                   communities is our priority. We understand the importance of continuous training
                   and are proud of our safety knowledge, experienced staff and ability to exceed
                   industry standards year after year.
@@ -277,7 +277,7 @@ function AboutPage() {
               </div>
               <div className="space-y-4 leading-relaxed text-gray-600">
                 <p>
-                  At Shippy Express, we offer industry-leading asset protection and security
+                  At Navora Logistics, we offer industry-leading asset protection and security
                   compliance programs. We understand that our customers may have important and
                   unique needs related to homeland security regulatory compliance, high-risk
                   products, or brand protection.
@@ -396,7 +396,7 @@ function AboutPage() {
             </h2>
             <p className="mb-8 text-xl leading-relaxed text-primary-100">
               Join thousands of satisfied customers who trust us with their logistics needs. Get
-              started with Shippy Express today.
+              started with Navora Logistics today.
             </p>
             <div className="flex flex-col justify-center gap-4 sm:flex-row">
               <Link

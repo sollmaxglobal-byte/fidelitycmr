@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ShippyLogo } from "./ShippyLogo";
+import { NavoraLogo } from "./NavoraLogo";
 
 const quickLinks = [
   { to: "/", label: "Home" },
@@ -54,13 +54,8 @@ export function ShippyFooter() {
           {/* Company Info */}
           <div className="lg:col-span-2">
             <div className="mb-6">
-              <img
-                src="/shippy/logo.png"
-                alt="Shippy Express"
-                className="mb-4 h-12 w-auto brightness-0 invert"
-              />
+              <NavoraLogo variant="light" link />
             </div>
-            <h3 className="mb-4 text-xl font-semibold text-white">Shippy Express</h3>
             <p className="mb-6 leading-relaxed text-gray-300">
               Providing Smart Logistics Solutions Across The World. We deliver excellence in
               shipping, courier services, and package tracking with our global network of trusted
@@ -151,7 +146,7 @@ export function ShippyFooter() {
           <div className="flex flex-col items-center justify-between space-y-4 md:flex-row md:space-y-0">
             <div className="text-center md:text-left">
               <p className="text-sm text-gray-400">
-                Copyright © {new Date().getFullYear()} Shippy Express. All rights reserved.
+                Copyright © {new Date().getFullYear()} Navora Logistics. All rights reserved.
               </p>
             </div>
             <div className="flex items-center space-x-6 text-sm">

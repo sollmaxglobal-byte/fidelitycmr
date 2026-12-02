@@ -4,11 +4,11 @@ import { ShippyLayout } from "@/components/shippy/ShippyLayout";
 export const Route = createFileRoute("/services")({
   head: () => ({
     meta: [
-      { title: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
+      { title: "Welcome to Navora Logistics - Premium Global Shipping Solutions" },
       {
         name: "description",
         content:
-          "Air freight, ocean freight, road transportation, warehousing, packaging and diplomatic logistics from Shippy Express.",
+          "Air freight, ocean freight, road transportation, warehousing, packaging and diplomatic logistics from Navora Logistics.",
       },
     ],
   }),
@@ -19,7 +19,7 @@ const services = [
   {
     image: "/shippy/service1.jpg",
     title: "Air Freight",
-    text: "Shippy Express, as an IATA-endorsed air forwarder, offers its customers professional and reliable global, air-freight solutions.",
+    text: "Navora Logistics, as an IATA-endorsed air forwarder, offers its customers professional and reliable global, air-freight solutions.",
     tags: ["Express Delivery", "Global Coverage", "Priority Shipping"],
   },
   {
@@ -31,7 +31,7 @@ const services = [
   {
     image: "/shippy/service3.jpg",
     title: "Road Transportation",
-    text: "Highly experienced and dependable, Shippy Express is a trusted partner in domestic road transportation, offering expert logistics solutions.",
+    text: "Highly experienced and dependable, Navora Logistics is a trusted partner in domestic road transportation, offering expert logistics solutions.",
     tags: ["Same-Day Delivery", "Last Mile", "Regional Coverage"],
   },
   {

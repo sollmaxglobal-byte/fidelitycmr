@@ -77,14 +77,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
+      { title: "Welcome to Navora Logistics - Premium Global Shipping Solutions" },
       {
         name: "description",
         content:
-          "Shippy Express is a global logistics service provider offering premium shipping, courier, freight and real-time shipment tracking services worldwide.",
+          "Navora Logistics is a global logistics service provider offering premium shipping, courier, freight and real-time shipment tracking services worldwide.",
       },
-      { name: "author", content: "Shippy Express" },
-      { property: "og:title", content: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
+      { name: "author", content: "Navora Logistics" },
+      { property: "og:title", content: "Welcome to Navora Logistics - Premium Global Shipping Solutions" },
       {
         property: "og:description",
         content:
