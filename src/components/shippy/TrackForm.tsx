@@ -1,39 +1,51 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Search } from "lucide-react";
 
-type Variant = "hero" | "footer" | "page";
+type Variant = "hero" | "footer" | "page" | "order";
 
-const styles: Record<Variant, { form: string; input: string; button: string }> = {
+const styles: Record<Variant, { form: string; input: string; button: string; label: string }> = {
   hero: {
-    form: "flex flex-col gap-3 sm:flex-row",
+    form: "flex flex-col sm:flex-row gap-4",
     input:
-      "w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 placeholder-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200",
+      "w-full px-6 py-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all",
     button:
-      "inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-medium text-white transition-colors hover:bg-blue-700",
+      "bg-primary-600 text-white px-8 py-4 rounded-lg hover:bg-primary-700 transition-all duration-300 font-semibold text-lg shadow-lg hover:shadow-xl whitespace-nowrap",
+    label: "",
   },
   page: {
-    form: "flex flex-col gap-3 sm:flex-row",
+    form: "flex flex-col sm:flex-row gap-4",
     input:
-      "w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 placeholder-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200",
+      "w-full px-6 py-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all",
     button:
-      "inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-medium text-white transition-colors hover:bg-blue-700",
+      "bg-primary-600 text-white px-8 py-4 rounded-lg hover:bg-primary-700 transition-all duration-300 font-semibold text-lg shadow-lg hover:shadow-xl whitespace-nowrap",
+    label: "",
   },
   footer: {
-    form: "flex flex-col gap-2",
+    form: "space-y-2",
     input:
-      "w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-400 outline-none focus:border-blue-500",
+      "w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all text-sm",
     button:
-      "inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700",
+      "w-full bg-primary-600 text-white py-2 px-3 rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium",
+    label: "",
+  },
+  order: {
+    form: "space-y-4",
+    input:
+      "block w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-gray-900",
+    button:
+      "w-full flex justify-center items-center px-6 py-3 border border-transparent rounded-lg shadow-sm text-base font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors",
+    label: "block text-sm font-medium text-gray-700 mb-2",
   },
 };
 
 export function TrackForm({
   variant = "hero",
   defaultValue = "",
+  label,
 }: {
   variant?: Variant;
   defaultValue?: string;
+  label?: string;
 }) {
   const navigate = useNavigate();
   const [value, setValue] = useState(defaultValue);
@@ -51,18 +63,28 @@ export function TrackForm({
         navigate({ to: "/trackingresult", search: { number } });
       }}
     >
-      <input
-        name="number"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        placeholder="Enter tracking number..."
-        aria-label="Tracking number"
-        className={s.input}
-        required
-      />
+      <div className="flex-1">
+        {label && <label className={s.label}>{label}</label>}
+        <div className="relative">
+          <input
+            name="number"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            placeholder="Enter your tracking number..."
+            aria-label="Tracking number"
+            className={s.input}
+            required
+          />
+          {variant === "order" && (
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <i className="fas fa-search text-gray-400" />
+            </div>
+          )}
+        </div>
+      </div>
       <button type="submit" className={s.button}>
-        <Search className="h-4 w-4" />
-        Track
+        <i className="fas fa-search mr-2" />
+        Track Shipment
       </button>
     </form>
   );

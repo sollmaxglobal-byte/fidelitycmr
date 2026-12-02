@@ -27,11 +27,11 @@ export const Route = createFileRoute("/trackingresult")({
   }),
   head: () => ({
     meta: [
-      { title: "Shipment Tracking — Navora Logistics" },
+      { title: "Shipment Tracking — Shippy Express" },
       {
         name: "description",
         content:
-          "Follow your Navora Logistics shipment in real time with live map tracking and history.",
+          "Follow your Shippy Express shipment in real time with live map tracking and history.",
       },
     ],
   }),

@@ -77,14 +77,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Navora Logistics — Premium Global Shipping Solutions" },
+      { title: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
       {
         name: "description",
         content:
-          "Navora Logistics is a global logistics service provider offering premium shipping, courier, freight and real-time shipment tracking services worldwide.",
+          "Shippy Express is a global logistics service provider offering premium shipping, courier, freight and real-time shipment tracking services worldwide.",
       },
-      { name: "author", content: "Navora Logistics" },
-      { property: "og:title", content: "Navora Logistics — Premium Global Shipping Solutions" },
+      { name: "author", content: "Shippy Express" },
+      { property: "og:title", content: "Welcome to Shippy Express - Premium Global Shipping Solutions" },
       {
         property: "og:description",
         content:
@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "theme-color", content: "#0F1113" },
+      { name: "theme-color", content: "#2563eb" },
     ],
     links: [
       {
@@ -103,7 +103,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+      },
+      {
+        rel: "stylesheet",
+        href: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css",
       },
       { rel: "icon", type: "image/svg+xml", href: "/shippy/favicon.svg" },
       { rel: "apple-touch-icon", href: "/shippy/favicon.svg" },

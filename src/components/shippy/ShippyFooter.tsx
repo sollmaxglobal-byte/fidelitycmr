@@ -1,16 +1,6 @@
-import { Link } from "@tanstack/react-router";
-import {
-  ChevronRight,
-  Clock,
-  Facebook,
-  Instagram,
-  Linkedin,
-  Mail,
-  Phone,
-  Twitter,
-} from "lucide-react";
-import { TrackForm } from "./TrackForm";
-import { NavoraLogo } from "./NavoraLogo";
+import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ShippyLogo } from "./ShippyLogo";
 
 const quickLinks = [
   { to: "/", label: "Home" },
@@ -21,34 +11,76 @@ const quickLinks = [
   { to: "/diplomatic", label: "Diplomatic Services" },
 ] as const;
 
-const socials = [Facebook, Twitter, Linkedin, Instagram];
+const socials = ["fa-facebook-f", "fa-twitter", "fa-linkedin-in", "fa-instagram"];
+
+function FooterTrackForm() {
+  const navigate = useNavigate();
+  const [value, setValue] = useState("");
+
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const number = value.trim();
+        if (!number) return;
+        navigate({ to: "/trackingresult", search: { number } });
+      }}
+    >
+      <input
+        type="text"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        placeholder="Enter tracking number..."
+        className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-400 transition-all focus:border-transparent focus:ring-2 focus:ring-primary-500"
+      />
+      <button
+        type="submit"
+        className="w-full rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+      >
+        <i className="fas fa-search mr-1" />
+        Track
+      </button>
+    </form>
+  );
+}
 
 export function ShippyFooter() {
   return (
-    <footer className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
+    <footer className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white">
+      {/* Main Footer Content */}
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+          {/* Company Info */}
           <div className="lg:col-span-2">
-            <NavoraLogo variant="light" link className="mb-5" />
-            <p className="mb-6 leading-relaxed text-slate-300">
+            <div className="mb-6">
+              <img
+                src="/shippy/logo.png"
+                alt="Shippy Express"
+                className="mb-4 h-12 w-auto brightness-0 invert"
+              />
+            </div>
+            <h3 className="mb-4 text-xl font-semibold text-white">Shippy Express</h3>
+            <p className="mb-6 leading-relaxed text-gray-300">
               Providing Smart Logistics Solutions Across The World. We deliver excellence in
               shipping, courier services, and package tracking with our global network of trusted
               partners.
             </p>
-            <div className="flex gap-4">
-              {socials.map((Icon, index) => (
+            <div className="flex space-x-4">
+              {socials.map((icon) => (
                 <a
-                  key={index}
+                  key={icon}
                   href="#"
                   aria-label="Social link"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 transition-colors hover:bg-blue-700"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-600 transition-colors hover:bg-primary-700"
                 >
-                  <Icon className="h-4 w-4 text-white" />
+                  <i className={`fab ${icon} text-white`} />
                 </a>
               ))}
             </div>
           </div>
 
+          {/* Quick Links */}
           <div>
             <h4 className="mb-6 text-lg font-semibold text-white">Quick Links</h4>
             <ul className="space-y-3">
@@ -56,9 +88,9 @@ export function ShippyFooter() {
                 <li key={link.label}>
                   <Link
                     to={link.to}
-                    className="flex items-center text-slate-300 transition-colors hover:text-blue-400"
+                    className="flex items-center text-gray-300 transition-colors hover:text-primary-400"
                   >
-                    <ChevronRight className="mr-2 h-3 w-3 text-blue-500" />
+                    <i className="fas fa-chevron-right mr-2 text-xs text-primary-500" />
                     {link.label}
                   </Link>
                 </li>
@@ -66,66 +98,73 @@ export function ShippyFooter() {
             </ul>
           </div>
 
+          {/* Contact Info */}
           <div>
             <h4 className="mb-6 text-lg font-semibold text-white">Contact Info</h4>
-            <div className="space-y-4 text-slate-300">
-              <div className="flex items-start gap-3">
-                <span className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-blue-600">
-                  <Mail className="h-4 w-4 text-white" />
-                </span>
+            <div className="space-y-4">
+              <div className="flex items-start space-x-3">
+                <div className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary-600">
+                  <i className="fas fa-envelope text-sm text-white" />
+                </div>
                 <div>
-                  <p className="text-sm text-slate-400">Email Us</p>
+                  <p className="text-sm text-gray-400">Email Us</p>
                   <a
                     href="mailto:support@developerplug.com"
-                    className="text-sm hover:text-blue-400"
+                    className="text-white transition-colors hover:text-primary-400"
                   >
                     support@developerplug.com
                   </a>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
-                <span className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-blue-600">
-                  <Phone className="h-4 w-4 text-white" />
-                </span>
+              <div className="flex items-start space-x-3">
+                <div className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary-600">
+                  <i className="fas fa-phone text-sm text-white" />
+                </div>
                 <div>
-                  <p className="text-sm text-slate-400">Call Us</p>
-                  <p className="text-sm">TOLL FREE Support</p>
+                  <p className="text-sm text-gray-400">Call Us</p>
+                  <p className="text-white">TOLL FREE Support</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
-                <span className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-blue-600">
-                  <Clock className="h-4 w-4 text-white" />
-                </span>
+              <div className="flex items-start space-x-3">
+                <div className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary-600">
+                  <i className="fas fa-clock text-sm text-white" />
+                </div>
                 <div>
-                  <p className="text-sm text-slate-400">Working Hours</p>
-                  <p className="text-sm">24/7 Global Support</p>
+                  <p className="text-sm text-gray-400">Working Hours</p>
+                  <p className="text-white">24/7 Global Support</p>
                 </div>
               </div>
             </div>
-            <div className="mt-6">
-              <h5 className="mb-2 text-sm font-semibold text-white">Quick Track</h5>
-              <TrackForm variant="footer" />
+
+            {/* Quick Track */}
+            <div className="mt-8">
+              <h5 className="mb-3 text-sm font-semibold text-white">Quick Track</h5>
+              <FooterTrackForm />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="border-t border-slate-700">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-sm text-slate-400 sm:px-6 md:flex-row lg:px-8">
-          <p>Copyright © {new Date().getFullYear()} Navora Logistics. All rights reserved.</p>
-          <div className="flex gap-6">
-            <a href="#" className="hover:text-blue-400">
-              Privacy Policy
-            </a>
-            <a href="#" className="hover:text-blue-400">
-              Terms of Service
-            </a>
-            <a href="#" className="hover:text-blue-400">
-              Shipping Policy
-            </a>
-            <Link to="/admin" className="hover:text-blue-400">
-              Admin
-            </Link>
+      {/* Bottom Footer */}
+      <div className="border-t border-gray-700">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-center justify-between space-y-4 md:flex-row md:space-y-0">
+            <div className="text-center md:text-left">
+              <p className="text-sm text-gray-400">
+                Copyright © {new Date().getFullYear()} Shippy Express. All rights reserved.
+              </p>
+            </div>
+            <div className="flex items-center space-x-6 text-sm">
+              <a href="#" className="text-gray-400 transition-colors hover:text-primary-400">
+                Privacy Policy
+              </a>
+              <a href="#" className="text-gray-400 transition-colors hover:text-primary-400">
+                Terms of Service
+              </a>
+              <a href="#" className="text-gray-400 transition-colors hover:text-primary-400">
+                Shipping Policy
+              </a>
+            </div>
           </div>
         </div>
       </div>
