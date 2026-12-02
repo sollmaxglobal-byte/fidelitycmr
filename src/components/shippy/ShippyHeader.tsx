@@ -1,80 +1,116 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import {
-  ChevronDown,
-  Clock,
-  Mail,
-  Menu,
-  Package,
-  Phone,
-  Plane,
-  Ship,
-  ShieldCheck,
-  Truck,
-  Warehouse,
-  X,
-} from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { NavoraLogo } from "./NavoraLogo";
 
 const serviceLinks = [
-  { to: "/services", label: "Sea/Ocean Freight", icon: Ship },
-  { to: "/services", label: "Road Transportation", icon: Truck },
-  { to: "/services", label: "Air Freight", icon: Plane },
-  { to: "/services", label: "Warehousing", icon: Warehouse },
-  { to: "/services", label: "Packaging & Storage", icon: Package },
-  { to: "/diplomatic", label: "Diplomatic Services", icon: ShieldCheck },
+  { to: "/services", label: "Sea/Ocean Freight", icon: "fa-ship" },
+  { to: "/services", label: "Road Transportation", icon: "fa-truck" },
+  { to: "/services", label: "Air Freight", icon: "fa-plane" },
+  { to: "/services", label: "Warehousing", icon: "fa-warehouse" },
+  { to: "/services", label: "Packaging & Storage", icon: "fa-box" },
+  { to: "/diplomatic", label: "Diplomatic Services", icon: "fa-shield-alt" },
 ] as const;
 
 const navLink =
-  "px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-blue-600 border-b-2 border-transparent hover:border-blue-600";
+  "text-gray-700 hover:text-primary-600 px-3 py-2 text-sm font-medium transition-colors border-b-2 border-transparent hover:border-primary-600";
 
-export function ShippyHeader() {
-  const [open, setOpen] = useState(false);
-  const [servicesOpen, setServicesOpen] = useState(false);
+function HeaderTrackForm({ onDone }: { onDone?: () => void }) {
+  const navigate = useNavigate();
+  const [value, setValue] = useState("");
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-lg">
-      <div className="bg-blue-700 text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 text-sm sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-blue-200" />
-              <span>Open 24/7 for Global Logistics</span>
+    <form
+      className="space-y-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const number = value.trim();
+        if (!number) return;
+        navigate({ to: "/trackingresult", search: { number } });
+        onDone?.();
+      }}
+    >
+      <div>
+        <label className="mb-2 block text-sm font-medium text-gray-700">Track Your Shipment</label>
+        <input
+          type="text"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder="Enter tracking number..."
+          className="w-full rounded-lg border border-gray-300 px-4 py-2 transition-all focus:border-transparent focus:ring-2 focus:ring-primary-500"
+          required
+        />
+      </div>
+      <button
+        type="submit"
+        className="w-full rounded-lg bg-primary-600 px-4 py-2 font-medium text-white transition-colors hover:bg-primary-700"
+      >
+        <i className="fas fa-search mr-2" />
+        Track Now
+      </button>
+    </form>
+  );
+}
+
+export function ShippyHeader() {
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSearch, setMobileSearch] = useState(false);
+  const [mobileServices, setMobileServices] = useState(false);
+
+  return (
+    <header className="relative z-50 bg-white shadow-lg">
+      {/* Top Bar */}
+      <div className="bg-primary-700 py-2 text-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center space-x-6">
+              <div className="flex items-center space-x-2">
+                <i className="fas fa-clock text-primary-200" />
+                <span>Open 24/7 for Global Logistics</span>
+              </div>
+              <div className="hidden items-center space-x-2 md:flex">
+                <i className="fas fa-phone text-primary-200" />
+                <span>TOLL FREE Support</span>
+              </div>
             </div>
-            <div className="hidden items-center gap-2 md:flex">
-              <Phone className="h-4 w-4 text-blue-200" />
-              <span>TOLL FREE Support</span>
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <i className="fas fa-envelope text-primary-200" />
+                <a
+                  href="mailto:support@developerplug.com"
+                  className="transition-colors hover:text-primary-200"
+                >
+                  support@developerplug.com
+                </a>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Mail className="h-4 w-4 text-blue-200" />
-            <a
-              href="mailto:support@developerplug.com"
-              className="transition-colors hover:text-blue-200"
-            >
-              support@developerplug.com
-            </a>
           </div>
         </div>
       </div>
 
-      <nav className="border-b border-slate-200 bg-white">
+      {/* Main Navigation */}
+      <nav className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-20 items-center justify-between">
-            <NavoraLogo link className="flex-shrink-0" />
+            {/* Logo */}
+            <div className="flex flex-shrink-0 items-center">
+              <NavoraLogo link />
+            </div>
 
-            <div className="hidden items-center gap-6 lg:flex">
+            {/* Desktop Navigation */}
+            <div className="hidden items-center space-x-8 lg:flex">
               <Link
                 to="/"
-                className={navLink}
-                activeProps={{ className: "text-blue-600 border-blue-600" }}
+                className="border-b-2 border-transparent px-3 py-2 text-sm font-medium text-gray-900 transition-colors hover:border-primary-600 hover:text-primary-600"
+                activeProps={{ className: "border-primary-600 text-primary-600" }}
               >
                 Home
               </Link>
               <Link
                 to="/about"
                 className={navLink}
-                activeProps={{ className: "text-blue-600 border-blue-600" }}
+                activeProps={{ className: "border-primary-600 text-primary-600" }}
               >
                 About
               </Link>
@@ -85,21 +121,23 @@ export function ShippyHeader() {
               >
                 <button
                   type="button"
-                  onClick={() => setServicesOpen((v) => !v)}
+                  onClick={() => setServicesOpen((value) => !value)}
+                  aria-haspopup="true"
+                  aria-expanded={servicesOpen}
                   className={`${navLink} flex items-center`}
                 >
                   Services
-                  <ChevronDown className="ml-1 h-3 w-3" />
+                  <i className="fas fa-chevron-down ml-1 text-xs" />
                 </button>
                 {servicesOpen && (
-                  <div className="absolute left-0 top-full w-64 rounded-lg border border-slate-200 bg-white py-2 shadow-xl">
+                  <div className="absolute left-0 top-full mt-2 w-64 rounded-lg border border-gray-200 bg-white py-2 shadow-xl">
                     {serviceLinks.map((item) => (
                       <Link
                         key={item.label}
                         to={item.to}
-                        className="block px-4 py-3 text-sm text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                        className="block px-4 py-3 text-sm text-gray-700 transition-colors hover:bg-primary-50 hover:text-primary-600"
                       >
-                        <item.icon className="mr-3 inline h-4 w-4 text-blue-600" />
+                        <i className={`fas ${item.icon} mr-3 text-primary-600`} />
                         {item.label}
                       </Link>
                     ))}
@@ -109,88 +147,141 @@ export function ShippyHeader() {
               <Link
                 to="/track-order"
                 className={navLink}
-                activeProps={{ className: "text-blue-600 border-blue-600" }}
+                activeProps={{ className: "border-primary-600 text-primary-600" }}
               >
                 Track Shipment
               </Link>
               <Link
                 to="/contact"
                 className={navLink}
-                activeProps={{ className: "text-blue-600 border-blue-600" }}
+                activeProps={{ className: "border-primary-600 text-primary-600" }}
               >
                 Contact
               </Link>
+            </div>
+
+            {/* Search & CTA */}
+            <div className="hidden items-center space-x-4 lg:flex">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen((value) => !value)}
+                  className="p-2 text-gray-500 transition-colors hover:text-primary-600"
+                  aria-label="Track shipment"
+                >
+                  <i className="fas fa-search text-lg" />
+                </button>
+                {searchOpen && (
+                  <div className="absolute right-0 top-full z-[9999] mt-2 w-80 rounded-lg border border-gray-200 bg-white p-4 shadow-2xl">
+                    <HeaderTrackForm onDone={() => setSearchOpen(false)} />
+                  </div>
+                )}
+              </div>
               <Link
                 to="/contact"
-                className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+                className="rounded-lg bg-primary-600 px-6 py-2 font-medium text-white transition-colors hover:bg-primary-700"
               >
                 Get Quote
               </Link>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-label="Toggle navigation"
-              className="rounded-lg p-2 text-slate-700 lg:hidden"
-            >
-              {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
+            {/* Mobile buttons */}
+            <div className="flex items-center space-x-2 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileSearch((value) => !value)}
+                className="p-3 text-gray-500 transition-colors hover:text-primary-600"
+                aria-label="Search"
+              >
+                <i className="fas fa-search text-lg" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileOpen((value) => !value)}
+                className="p-3 text-gray-500 transition-colors hover:text-primary-600"
+                aria-label="Toggle menu"
+              >
+                <i className={`fas ${mobileOpen ? "fa-times" : "fa-bars"} text-xl`} />
+              </button>
+            </div>
           </div>
         </div>
 
-        {open && (
-          <div className="border-t border-slate-200 bg-white px-4 pb-6 lg:hidden">
-            <div className="flex flex-col gap-1 pt-3">
+        {/* Mobile Search */}
+        {mobileSearch && (
+          <div className="border-t border-gray-200 bg-gray-50 px-4 py-4 lg:hidden">
+            <HeaderTrackForm onDone={() => setMobileSearch(false)} />
+          </div>
+        )}
+
+        {/* Mobile Navigation */}
+        {mobileOpen && (
+          <div className="border-t border-gray-200 bg-white lg:hidden">
+            <div className="space-y-2 px-4 py-6">
               <Link
                 to="/"
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2 text-slate-700 hover:bg-blue-50 hover:text-blue-600"
+                onClick={() => setMobileOpen(false)}
+                className="block rounded-lg px-3 py-2 font-medium text-gray-900 transition-colors hover:bg-primary-50 hover:text-primary-600"
               >
                 Home
               </Link>
               <Link
                 to="/about"
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2 text-slate-700 hover:bg-blue-50 hover:text-blue-600"
+                onClick={() => setMobileOpen(false)}
+                className="block rounded-lg px-3 py-2 text-gray-700 transition-colors hover:bg-primary-50 hover:text-primary-600"
               >
                 About
               </Link>
-              <span className="px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Services
-              </span>
-              {serviceLinks.map((item) => (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-600"
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setMobileServices((value) => !value)}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-gray-700 transition-colors hover:bg-primary-50 hover:text-primary-600"
                 >
-                  <item.icon className="mr-2 inline h-4 w-4 text-blue-600" />
-                  {item.label}
-                </Link>
-              ))}
+                  Services
+                  <i
+                    className={`fas fa-chevron-down text-xs transition-transform ${mobileServices ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {mobileServices && (
+                  <div className="mt-2 space-y-2 pl-6">
+                    {serviceLinks.map((item) => (
+                      <Link
+                        key={item.label}
+                        to={item.to}
+                        onClick={() => setMobileOpen(false)}
+                        className="block rounded-lg px-3 py-2 text-gray-600 transition-colors hover:bg-primary-50 hover:text-primary-600"
+                      >
+                        <i className={`fas ${item.icon} mr-2 text-primary-600`} />
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
               <Link
                 to="/track-order"
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2 text-slate-700 hover:bg-blue-50 hover:text-blue-600"
+                onClick={() => setMobileOpen(false)}
+                className="block rounded-lg px-3 py-2 text-gray-700 transition-colors hover:bg-primary-50 hover:text-primary-600"
               >
                 Track Shipment
               </Link>
               <Link
                 to="/contact"
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2 text-slate-700 hover:bg-blue-50 hover:text-blue-600"
+                onClick={() => setMobileOpen(false)}
+                className="block rounded-lg px-3 py-2 text-gray-700 transition-colors hover:bg-primary-50 hover:text-primary-600"
               >
                 Contact
               </Link>
-              <Link
-                to="/contact"
-                onClick={() => setOpen(false)}
-                className="mt-3 rounded-lg bg-blue-600 px-4 py-3 text-center font-medium text-white hover:bg-blue-700"
-              >
-                Get Quote
-              </Link>
+              <div className="border-t border-gray-200 pt-4">
+                <Link
+                  to="/contact"
+                  onClick={() => setMobileOpen(false)}
+                  className="block w-full rounded-lg bg-primary-600 px-4 py-3 text-center font-medium text-white transition-colors hover:bg-primary-700"
+                >
+                  Get Quote
+                </Link>
+              </div>
             </div>
           </div>
         )}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { NavoraMark } from "@/components/shippy/NavoraLogo";
 
 // Keep the brand visible long enough to register, but never let it linger.
 const MIN_VISIBLE_MS = 650;
@@ -49,31 +50,18 @@ export function SitePreloader() {
 
   return (
     <div id="site-preloader" role="status" aria-label="Loading Navora Logistics">
-      <div className="site-preloader-inner">
-        <div className="site-preloader-logo">
-          <svg
-            viewBox="0 0 44 44"
-            aria-hidden="true"
-            className="site-preloader-mark"
-            width="48"
-            height="48"
-          >
-            <rect width="44" height="44" rx="6" fill="#0F1113" />
-            <path
-              d="M13 31V13l18 18V13"
-              fill="none"
-              stroke="#2ECC71"
-              strokeWidth="2.5"
-              strokeLinecap="square"
-            />
-          </svg>
-          <span className="site-preloader-word">
-            <span className="site-preloader-name">Navora</span>
-            <span className="site-preloader-sub">Logistics</span>
-          </span>
+      <div className="text-center">
+        <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-primary-600">
+          <NavoraMark className="h-12 w-12 animate-bounce" />
         </div>
-        <div className="site-preloader-track" aria-hidden="true">
-          <span className="site-preloader-bar" />
+        <div className="mt-4 flex items-center justify-center space-x-2">
+          {[0, 0.2, 0.4].map((delay) => (
+            <div
+              key={delay}
+              className="h-3 w-3 animate-bounce rounded-full bg-primary-600"
+              style={{ animationDelay: `${delay}s` }}
+            />
+          ))}
         </div>
       </div>
     </div>
