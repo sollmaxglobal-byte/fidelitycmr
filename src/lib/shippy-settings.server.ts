@@ -142,7 +142,9 @@ async function persist(store: ShippySettings) {
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
     // Write then rename so a reader never sees a half-written file.
-    const tmp = `${FILE}.${process.pid}.${Date.now()}.tmp`;
+    const tmp = `${FILE}.${process.pid}.${Date.now()}.${Math.random()
+      .toString(36)
+      .slice(2, 10)}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
     await fs.rename(tmp, FILE);
   } catch (error) {
