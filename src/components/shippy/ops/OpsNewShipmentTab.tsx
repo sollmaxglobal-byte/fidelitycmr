@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Loader2, PackagePlus } from "lucide-react";
-import { SHIPMENT_STATUSES, SHIPPY_HUBS } from "@/data/shipments";
+import { SHIPMENT_STATUSES } from "@/data/shipments";
 import { opsCreateShipment } from "@/lib/shippy.functions";
 
 const field =
@@ -13,8 +13,8 @@ const initialForm = {
   number: "",
   status: "Order Confirmed",
   mode: "Air Freight",
-  originLabel: SHIPPY_HUBS[0].label,
-  destinationLabel: SHIPPY_HUBS[1].label,
+  originLabel: "",
+  destinationLabel: "",
   weightKg: "1",
   pieces: "1",
   dimensions: "",
@@ -27,13 +27,7 @@ const initialForm = {
   comment: "",
 };
 
-export function OpsNewShipmentTab({
-  token,
-  onExpired,
-}: {
-  token: string;
-  onExpired: () => void;
-}) {
+export function OpsNewShipmentTab({ token, onExpired }: { token: string; onExpired: () => void }) {
   const [form, setForm] = useState(initialForm);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -121,33 +115,28 @@ export function OpsNewShipmentTab({
           </select>
         </label>
         <label className="text-sm text-slate-600">
-          Origin hub
-          <select
+          Origin location
+          <input
+            required
             value={form.originLabel}
             onChange={(event) => set("originLabel", event.target.value)}
+            placeholder="e.g. Douala, Cameroon"
             className={`${field} mt-1`}
-          >
-            {SHIPPY_HUBS.map((hub) => (
-              <option key={hub.label} value={hub.label}>
-                {hub.label}
-              </option>
-            ))}
-          </select>
+          />
         </label>
         <label className="text-sm text-slate-600">
-          Destination hub
-          <select
+          Destination location
+          <input
+            required
             value={form.destinationLabel}
             onChange={(event) => set("destinationLabel", event.target.value)}
+            placeholder="e.g. Lagos, Nigeria"
             className={`${field} mt-1`}
-          >
-            {SHIPPY_HUBS.map((hub) => (
-              <option key={hub.label} value={hub.label}>
-                {hub.label}
-              </option>
-            ))}
-          </select>
+          />
         </label>
+        <p className="text-xs text-slate-500 sm:col-span-2">
+          Type any city and country worldwide — we place both points on the live map automatically.
+        </p>
         <label className="text-sm text-slate-600">
           Delivery mode
           <select
@@ -262,7 +251,11 @@ export function OpsNewShipmentTab({
             disabled={busy}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <PackagePlus className="h-4 w-4" />
+            )}
             Add shipment
           </button>
         </div>

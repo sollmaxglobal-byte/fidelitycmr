@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import { TrackForm } from "@/components/shippy/TrackForm";
 import { TrackingMap } from "@/components/shippy/TrackingMap";
 import { ShipmentProgress } from "@/components/shippy/ShipmentProgress";
 import { EmailUpdates } from "@/components/shippy/EmailUpdates";
+import { ShipmentInvoice } from "@/components/shippy/ShipmentInvoice";
 
 export const Route = createFileRoute("/trackingresult")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -55,25 +56,26 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+type TrackingState = {
+  loading: boolean;
+  shipment?: Shipment;
+  subscribers?: number;
+  error?: string;
+  syncedAt?: number;
+};
+
+/** The tracking page keeps its data fresh so the map and invoice update live. */
+const LIVE_REFRESH_MS = 15000;
+
 function TrackingResultPage() {
   const { number } = Route.useSearch();
-  const [state, setState] = useState<{
-    loading: boolean;
-    shipment?: Shipment;
-    subscribers?: number;
-    error?: string;
-  }>({ loading: true });
+  const [state, setState] = useState<TrackingState>({ loading: true });
 
-  useEffect(() => {
-    let cancelled = false;
-    setState({ loading: true });
-    if (!number) {
-      setState({ loading: false, error: "Enter a tracking number to see its status." });
-      return;
-    }
-    getShipment({ data: { number } })
-      .then((result) => {
-        if (cancelled) return;
+  const load = useCallback(
+    async (options: { silent?: boolean } = {}) => {
+      if (!options.silent) setState({ loading: true });
+      try {
+        const result = await getShipment({ data: { number } });
         if (!result.found) {
           setState({ loading: false, error: "No shipment found for this tracking number." });
           return;
@@ -82,15 +84,26 @@ function TrackingResultPage() {
           loading: false,
           shipment: result.shipment as Shipment,
           subscribers: result.subscribers,
+          syncedAt: Date.now(),
         });
-      })
-      .catch((error: Error) => {
-        if (!cancelled) setState({ loading: false, error: error.message });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [number]);
+      } catch (error) {
+        const message = (error as Error).message;
+        // A failed background refresh keeps the last good result on screen.
+        setState((current) => (current.shipment ? current : { loading: false, error: message }));
+      }
+    },
+    [number],
+  );
+
+  useEffect(() => {
+    if (!number) {
+      setState({ loading: false, error: "Enter a tracking number to see its status." });
+      return;
+    }
+    load();
+    const timer = window.setInterval(() => load({ silent: true }), LIVE_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [number, load]);
 
   const shipment = state.shipment;
 
@@ -318,6 +331,8 @@ function TrackingResultPage() {
                 />
               </div>
             </div>
+
+            <ShipmentInvoice shipment={shipment} syncedAt={state.syncedAt ?? Date.now()} />
 
             <EmailUpdates trackingNumber={shipment.trackingNumber} />
           </div>

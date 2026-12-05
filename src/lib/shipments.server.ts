@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Place, Shipment, ShipmentStatus, TrackingEvent } from "@/data/shipments";
 import { confirmationEmail, deliverMail, updateEmail } from "@/lib/shippy-mail.server";
+import { geocodePlace } from "@/lib/geocode.server";
 
 export type Subscriber = { email: string; trackingNumber: string; createdAt: string };
 export type OutboxItem = {
@@ -202,7 +203,10 @@ export async function addTrackingUpdate(input: {
   shipment.status = input.status;
   shipment.updatedAt = event.at;
   if (input.location) {
-    shipment.current = { ...shipment.current, label: input.location };
+    // Staff work worldwide and type the location manually: resolve it to
+    // coordinates so the live map moves with the shipment.
+    const place = await geocodePlace(input.location);
+    shipment.current = place ?? { ...shipment.current, label: input.location };
   }
   if (input.status === "Delivered") {
     shipment.current = shipment.destination;
