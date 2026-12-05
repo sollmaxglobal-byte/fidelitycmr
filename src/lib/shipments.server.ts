@@ -45,9 +45,11 @@ async function load(): Promise<Store> {
     return memory;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      const store = emptyStore();
-      await persist(store);
-      return store;
+      // No store yet: start empty and let the next change create the file.
+      // Writing here used to race with a shipment being created at the same
+      // time and overwrite it with an empty store.
+      memory = emptyStore();
+      return memory;
     }
     // Unreadable file or read-only filesystem: keep serving this instance's
     // copy so the console keeps working instead of dropping every shipment.
@@ -55,18 +57,43 @@ async function load(): Promise<Store> {
   }
 }
 
-async function persist(store: Store) {
+/**
+ * Runs store changes one at a time. Every change reads the file, edits it and
+ * writes the whole file back, so two requests handled together (the console
+ * loads the shipment list and a new tracking number at once) used to write
+ * from stale copies: the later write dropped the shipment the other had just
+ * saved, which made a freshly created tracking number invisible in the
+ * console and "invalid" on the public tracking page.
+ */
+let queue: Promise<unknown> = Promise.resolve();
+
+function serialize<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+/** Writes the store to disk. Returns false when the file could not be saved. */
+async function persist(store: Store): Promise<boolean> {
   memory = store;
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
-    // Write then rename so a reader never sees a half-written store.
-    const tmp = `${STORE_FILE}.${process.pid}.${Date.now()}.tmp`;
+    // Write then rename so a reader never sees a half-written store. The
+    // random suffix keeps concurrent writers from picking the same temp file.
+    const tmp = `${STORE_FILE}.${process.pid}.${Date.now()}.${Math.random()
+      .toString(36)
+      .slice(2, 10)}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
     await fs.rename(tmp, STORE_FILE);
+    return true;
   } catch (error) {
-    // Serverless hosts (e.g. Vercel) ship a read-only filesystem. Keep the
-    // values in memory for this instance instead of failing the request.
+    // Serverless hosts (e.g. Vercel) ship a read-only filesystem: keep the
+    // values in memory, but let the caller tell the user nothing was saved.
     console.warn("[shipments] could not persist store:", error);
+    return false;
   }
 }
 
@@ -113,7 +140,11 @@ export async function findShipment(trackingNumber: string) {
   };
 }
 
-export async function addSubscriber(trackingNumber: string, email: string) {
+export function addSubscriber(trackingNumber: string, email: string) {
+  return serialize(() => addSubscriberNow(trackingNumber, email));
+}
+
+async function addSubscriberNow(trackingNumber: string, email: string) {
   const store = await load();
   const shipment = store.shipments.find(
     (s) => normalise(s.trackingNumber) === normalise(trackingNumber),
@@ -142,7 +173,9 @@ export async function addSubscriber(trackingNumber: string, email: string) {
     error: result.error,
   });
   store.outbox = store.outbox.slice(0, 40);
-  await persist(store);
+  if (!(await persist(store))) {
+    return { ok: false as const, message: "Could not save your subscription. Please try again." };
+  }
 
   return {
     ok: true as const,
@@ -156,7 +189,7 @@ export async function addSubscriber(trackingNumber: string, email: string) {
   };
 }
 
-export async function createShipment(input: {
+export type CreateShipmentInput = {
   trackingNumber: string;
   status: ShipmentStatus;
   mode: string;
@@ -174,7 +207,13 @@ export async function createShipment(input: {
   comment: string;
   feeAmount: number;
   feeNote: string;
-}) {
+};
+
+export function createShipment(input: CreateShipmentInput) {
+  return serialize(() => createShipmentNow(input));
+}
+
+async function createShipmentNow(input: CreateShipmentInput) {
   const store = await load();
   const exists = store.shipments.some(
     (s) => normalise(s.trackingNumber) === normalise(input.trackingNumber),
@@ -223,18 +262,26 @@ export async function createShipment(input: {
   };
 
   store.shipments.unshift(shipment);
-  await persist(store);
+  if (!(await persist(store))) {
+    return { ok: false as const, message: "The shipment could not be saved. Please try again." };
+  }
   return { ok: true as const, shipment };
 }
 
-export async function addTrackingUpdate(input: {
+export type AddTrackingUpdateInput = {
   trackingNumber: string;
   status: ShipmentStatus;
   location: string;
   comment: string;
   feeAmount?: number;
   feeNote?: string;
-}) {
+};
+
+export function addTrackingUpdate(input: AddTrackingUpdateInput) {
+  return serialize(() => addTrackingUpdateNow(input));
+}
+
+async function addTrackingUpdateNow(input: AddTrackingUpdateInput) {
   const store = await load();
   const shipment = store.shipments.find(
     (s) => normalise(s.trackingNumber) === normalise(input.trackingNumber),
@@ -288,7 +335,9 @@ export async function addTrackingUpdate(input: {
     });
   }
   store.outbox = store.outbox.slice(0, 40);
-  await persist(store);
+  if (!(await persist(store))) {
+    return { ok: false as const, message: "The update could not be saved. Please try again." };
+  }
 
   return { ok: true as const, shipment, notified: recipients.length };
 }
