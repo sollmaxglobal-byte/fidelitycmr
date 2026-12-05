@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { readJson, storageReady, writeJson } from "@/lib/shippy-storage.server";
 
 /**
  * Editable operations settings for the Navora Logistics site.
@@ -35,6 +36,8 @@ export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash">;
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const FILE = path.join(DATA_DIR, "settings.json");
+/** Object name inside the durable Supabase storage bucket (production). */
+const SETTINGS_FILE = "settings.json";
 
 export const DEFAULT_SITE_NAME = "Navora Logistics";
 export const DEFAULT_ADMIN_EMAIL = "navoralogisticsltd@gmail.com";
@@ -170,6 +173,19 @@ async function readFromDisk(): Promise<ShippySettings | null> {
  * their old values.
  */
 export async function readSettings(): Promise<ShippySettings> {
+  // Production uses the durable Supabase store; local development falls back
+  // to .data/settings.json.
+  if (await storageReady()) {
+    try {
+      const raw = await readJson<Partial<ShippySettings>>(SETTINGS_FILE);
+      const settings = withContactEmail({ ...defaults(), ...(raw ?? {}) });
+      memory = settings;
+      return settings;
+    } catch (error) {
+      console.warn("[shippy-settings] could not read durable settings:", error);
+    }
+  }
+
   const fromDisk = await readFromDisk();
   if (fromDisk) {
     memory = fromDisk;
@@ -182,7 +198,16 @@ export async function readSettings(): Promise<ShippySettings> {
 }
 
 export async function saveSettings(patch: Partial<ShippySettings>): Promise<ShippySettings> {
-  // Merge into the newest saved values, never into this instance's stale copy.
+  if (await storageReady()) {
+    // Merge into the newest saved values, never into this instance's stale copy.
+    const raw = await readJson<Partial<ShippySettings>>(SETTINGS_FILE);
+    const current = withContactEmail({ ...defaults(), ...(raw ?? {}) });
+    const next = withContactEmail({ ...current, ...patch });
+    await writeJson(SETTINGS_FILE, next);
+    memory = next;
+    return next;
+  }
+
   const current = (await readFromDisk()) ?? memory ?? defaults();
   const next = withContactEmail({ ...current, ...patch });
   await persist(next);
