@@ -9,6 +9,14 @@ import path from "node:path";
  * without a redeploy. Environment variables (when provided) always win, so a
  * real secret can replace these defaults at any time.
  */
+/** A way for a customer to pay the shipping fee shown on the tracking page. */
+export type PaymentMethod = {
+  id: string;
+  name: string;
+  details: string;
+  enabled: boolean;
+};
+
 export type ShippySettings = {
   adminEmail: string;
   adminPasswordHash: string;
@@ -17,6 +25,7 @@ export type ShippySettings = {
   tawkEnabled: boolean;
   tawkPropertyId: string;
   tawkWidgetId: string;
+  paymentMethods: PaymentMethod[];
 };
 
 export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash">;
@@ -40,7 +49,29 @@ function defaults(): ShippySettings {
     tawkEnabled: true,
     tawkPropertyId: "",
     tawkWidgetId: "",
+    paymentMethods: [
+      { id: "bank-transfer", name: "Bank transfer", details: "", enabled: true },
+      { id: "mobile-money", name: "Mobile money", details: "", enabled: true },
+      { id: "cash-on-delivery", name: "Cash on delivery", details: "", enabled: true },
+    ],
   };
+}
+
+/** Keeps payment methods within sane bounds before they are stored. */
+export function normalisePaymentMethods(input: unknown): PaymentMethod[] {
+  if (!Array.isArray(input)) return [];
+  return input
+    .slice(0, 12)
+    .map((raw, index) => {
+      const item = (raw ?? {}) as Partial<PaymentMethod>;
+      return {
+        id: String(item.id ?? "").trim().slice(0, 40) || `method-${index + 1}`,
+        name: String(item.name ?? "").trim().slice(0, 40),
+        details: String(item.details ?? "").trim().slice(0, 300),
+        enabled: item.enabled !== false,
+      };
+    })
+    .filter((method) => method.name.length > 0);
 }
 
 let cache: ShippySettings | null = null;

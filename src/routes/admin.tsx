@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { LayoutDashboard, LogOut, PackagePlus, Settings2 } from "lucide-react";
+import { LayoutDashboard, LogOut, PackagePlus, Settings2, Wallet } from "lucide-react";
 import { ShippyLayout } from "@/components/shippy/ShippyLayout";
 import { OpsLoginCard } from "@/components/shippy/ops/OpsLoginCard";
 import { OpsOverviewTab } from "@/components/shippy/ops/OpsOverviewTab";
 import { OpsNewShipmentTab } from "@/components/shippy/ops/OpsNewShipmentTab";
+import { OpsPaymentsTab } from "@/components/shippy/ops/OpsPaymentsTab";
 import { OpsSettingsTab } from "@/components/shippy/ops/OpsSettingsTab";
 
 export const Route = createFileRoute("/admin")({
@@ -19,11 +20,12 @@ export const Route = createFileRoute("/admin")({
 
 const TOKEN_KEY = "shippy_ops_token";
 
-type Tab = "overview" | "tracking" | "settings";
+type Tab = "overview" | "tracking" | "payments" | "settings";
 
 const TABS: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "tracking", label: "Add tracking", icon: PackagePlus },
+  { id: "payments", label: "Payments", icon: Wallet },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -103,6 +105,7 @@ function AdminPage() {
         <div className="mt-6">
           {tab === "overview" && <OpsOverviewTab token={token} onExpired={signOut} />}
           {tab === "tracking" && <OpsNewShipmentTab token={token} onExpired={signOut} />}
+          {tab === "payments" && <OpsPaymentsTab token={token} onExpired={signOut} />}
           {tab === "settings" && (
             <OpsSettingsTab token={token} onExpired={signOut} onToken={signIn} />
           )}

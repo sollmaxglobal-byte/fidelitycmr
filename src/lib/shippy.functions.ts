@@ -10,6 +10,14 @@ const trackingNumber = (value: unknown) =>
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/** Blank means "leave the current fee alone"; anything else must be a number. */
+function parseFee(value: unknown) {
+  if (value === undefined || value === null || String(value).trim() === "") return undefined;
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) throw new Error("Enter a valid fee amount.");
+  return Math.max(0, Math.round(amount * 100) / 100);
+}
+
 async function assertOpsToken(token: unknown) {
   const { opsToken } = await import("@/lib/shippy-settings.server");
   const provided = String(token ?? "");
@@ -124,6 +132,8 @@ export const opsAddUpdate = createServerFn({ method: "POST" })
       status: string;
       location: string;
       comment: string;
+      feeAmount?: string | number | null;
+      feeNote?: string;
     }) => {
       if (!SHIPMENT_STATUSES.includes(data.status as ShipmentStatus)) {
         throw new Error("Choose a valid status.");
@@ -138,6 +148,10 @@ export const opsAddUpdate = createServerFn({ method: "POST" })
         comment: String(data.comment ?? "")
           .trim()
           .slice(0, 300),
+        feeAmount: parseFee(data.feeAmount),
+        feeNote: String(data.feeNote ?? "")
+          .trim()
+          .slice(0, 120),
       };
     },
   )
@@ -149,6 +163,8 @@ export const opsAddUpdate = createServerFn({ method: "POST" })
       status: data.status,
       location: data.location,
       comment: data.comment,
+      feeAmount: data.feeAmount,
+      feeNote: data.feeNote,
     });
   });
 
@@ -178,6 +194,8 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
       recipientPhone: string;
       recipientEmail: string;
       comment: string;
+      feeAmount?: string | number | null;
+      feeNote?: string;
     }) => {
       const originLabel = text(data.originLabel, 80);
       const destinationLabel = text(data.destinationLabel, 80);
@@ -209,6 +227,8 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
         recipientPhone: text(data.recipientPhone, 40),
         recipientEmail: email,
         comment: text(data.comment, 300),
+        feeAmount: parseFee(data.feeAmount) ?? 0,
+        feeNote: text(data.feeNote, 120),
       };
     },
   )
@@ -291,6 +311,26 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       ...(data.newPassword ? { adminPasswordHash: hashPassword(data.newPassword) } : {}),
     });
     return { ok: true as const, token: await opsToken() };
+  });
+
+/** Public list of ways to pay, shown on the tracking page invoice. */
+export const getPaymentMethods = createServerFn({ method: "GET" }).handler(async () => {
+  const { readSettings } = await import("@/lib/shippy-settings.server");
+  const settings = await readSettings();
+  return { methods: settings.paymentMethods.filter((method) => method.enabled) };
+});
+
+export const opsSavePayments = createServerFn({ method: "POST" })
+  .inputValidator((data: { token: string; methods: unknown[] }) => ({
+    token: text(data.token, 200),
+    methods: Array.isArray(data.methods) ? data.methods : [],
+  }))
+  .handler(async ({ data }) => {
+    await assertOpsToken(data.token);
+    const { normalisePaymentMethods, saveSettings } = await import("@/lib/shippy-settings.server");
+    const methods = normalisePaymentMethods(data.methods);
+    const saved = await saveSettings({ paymentMethods: methods });
+    return { ok: true as const, methods: saved.paymentMethods };
   });
 
 export const getChatWidget = createServerFn({ method: "GET" }).handler(async () => {

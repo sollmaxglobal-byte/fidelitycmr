@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Mail, RefreshCw } from "lucide-react";
 import { SHIPMENT_STATUSES } from "@/data/shipments";
 import { opsAddUpdate, opsOverview } from "@/lib/shippy.functions";
-import { formatStamp } from "@/lib/shippy-format";
+import { formatMoney, formatStamp } from "@/lib/shippy-format";
 
 type Overview = Awaited<ReturnType<typeof opsOverview>>;
 
@@ -13,7 +13,13 @@ const field =
 export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired: () => void }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [selected, setSelected] = useState("");
-  const [update, setUpdate] = useState({ status: "On The Way", location: "", comment: "" });
+  const [update, setUpdate] = useState({
+    status: "On The Way",
+    location: "",
+    comment: "",
+    feeAmount: "",
+    feeNote: "",
+  });
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -63,13 +69,14 @@ export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired:
                   <th className="pb-2">Tracking</th>
                   <th className="pb-2">Status</th>
                   <th className="pb-2">Route</th>
+                  <th className="pb-2">Fee</th>
                   <th className="pb-2">Subscribers</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {overview.shipments.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="py-4 text-center text-sm text-slate-500">
+                    <td colSpan={5} className="py-4 text-center text-sm text-slate-500">
                       No shipments yet. Create one in the New shipment tab.
                     </td>
                   </tr>
@@ -88,6 +95,9 @@ export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired:
                     <td className="py-2.5 text-slate-600">{shipment.status}</td>
                     <td className="py-2.5 text-slate-600">
                       {shipment.origin} → {shipment.destination}
+                    </td>
+                    <td className="py-2.5 font-medium tabular-nums text-slate-900">
+                      {shipment.fee > 0 ? `$${formatMoney(shipment.fee)}` : "—"}
                     </td>
                     <td className="py-2.5 text-slate-600">{shipment.subscribers}</td>
                   </tr>
@@ -118,6 +128,8 @@ export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired:
                     status: update.status,
                     location: update.location,
                     comment: update.comment,
+                    feeAmount: update.feeAmount,
+                    feeNote: update.feeNote,
                   },
                 });
                 if (!result.ok) {
@@ -129,7 +141,13 @@ export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired:
                     result.notified === 1 ? "" : "s"
                   } notified by email.`,
                 );
-                setUpdate({ status: update.status, location: "", comment: "" });
+                setUpdate({
+                  status: update.status,
+                  location: "",
+                  comment: "",
+                  feeAmount: "",
+                  feeNote: "",
+                });
                 refresh(token);
               } catch (err) {
                 const message = (err as Error).message;
@@ -172,6 +190,30 @@ export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired:
                 placeholder="e.g. Out for final delivery"
                 value={update.comment}
                 onChange={(event) => setUpdate({ ...update, comment: event.target.value })}
+                className={`${field} mt-1`}
+              />
+            </label>
+            <label className="text-sm text-slate-600">
+              Shipping fee (USD)
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Leave blank to keep the current fee"
+                value={update.feeAmount}
+                onChange={(event) => setUpdate({ ...update, feeAmount: event.target.value })}
+                className={`${field} mt-1`}
+              />
+              <span className="mt-1 block text-xs text-slate-500">
+                Entering an amount updates the fee on the customer's invoice.
+              </span>
+            </label>
+            <label className="text-sm text-slate-600">
+              Fee description
+              <input
+                placeholder="e.g. Air freight + customs clearance"
+                value={update.feeNote}
+                onChange={(event) => setUpdate({ ...update, feeNote: event.target.value })}
                 className={`${field} mt-1`}
               />
             </label>

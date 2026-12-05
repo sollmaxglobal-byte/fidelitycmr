@@ -1,15 +1,5 @@
 import type { Shipment } from "@/data/shipments";
 
-/** Freight rate in USD per kg, by delivery mode. */
-const FREIGHT_RATES: Record<string, number> = {
-  "Air Freight": 6.5,
-  "Sea Freight": 2.4,
-  "Road Freight": 3.2,
-};
-
-const DEFAULT_RATE = 4;
-const HANDLING_FEE = 25;
-
 export type InvoiceLine = { label: string; detail: string; amount: number };
 
 export type ShipmentInvoiceData = {
@@ -17,28 +7,21 @@ export type ShipmentInvoiceData = {
   issuedAt: string;
   lines: InvoiceLine[];
   total: number;
-  paid: boolean;
+  status: "due" | "quote";
 };
 
 /**
- * Builds the invoice figures from the shipment record. Freight is derived from
- * weight and mode (both fixed at booking), so the total stays stable while the
- * live status/location fields keep refreshing on the invoice.
+ * Builds the invoice from the fee the operations team sets on the shipment.
+ * The admin console is the single source of truth for the amount, so the
+ * invoice never estimates freight on its own.
  */
 export function buildInvoice(shipment: Shipment): ShipmentInvoiceData {
-  const rate = FREIGHT_RATES[shipment.mode] ?? DEFAULT_RATE;
-  const freight = Math.round(shipment.weightKg * rate * 100) / 100;
-
+  const fee = Math.max(0, Number(shipment.feeAmount) || 0);
   const lines: InvoiceLine[] = [
     {
-      label: `Freight — ${shipment.mode}`,
-      detail: `${shipment.weightKg} kg × $${rate.toFixed(2)}/kg`,
-      amount: freight,
-    },
-    {
-      label: "Handling & documentation",
-      detail: `${shipment.pieces} piece${shipment.pieces === 1 ? "" : "s"}`,
-      amount: HANDLING_FEE,
+      label: "Freight & handling",
+      detail: fee > 0 ? shipment.feeNote || "Set by operations" : "Awaiting quote from operations",
+      amount: fee,
     },
   ];
 
@@ -57,6 +40,6 @@ export function buildInvoice(shipment: Shipment): ShipmentInvoiceData {
     issuedAt: shipment.shippedAt,
     lines,
     total,
-    paid: shipment.dutyPaid,
+    status: total === 0 ? "quote" : "due",
   };
 }

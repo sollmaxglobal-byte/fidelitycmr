@@ -25,6 +25,8 @@ const initialForm = {
   recipientPhone: "",
   recipientEmail: "",
   comment: "",
+  feeAmount: "",
+  feeNote: "",
 };
 
 export function OpsNewShipmentTab({ token, onExpired }: { token: string; onExpired: () => void }) {
@@ -72,6 +74,8 @@ export function OpsNewShipmentTab({ token, onExpired }: { token: string; onExpir
                 recipientPhone: form.recipientPhone,
                 recipientEmail: form.recipientEmail,
                 comment: form.comment,
+                feeAmount: form.feeAmount,
+                feeNote: form.feeNote,
               },
             });
             if (!result.ok) {
@@ -178,6 +182,30 @@ export function OpsNewShipmentTab({ token, onExpired }: { token: string; onExpir
             min="1"
             value={form.pieces}
             onChange={(event) => set("pieces", event.target.value)}
+            className={`${field} mt-1`}
+          />
+        </label>
+        <label className="text-sm text-slate-600">
+          Shipping fee (USD)
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.feeAmount}
+            onChange={(event) => set("feeAmount", event.target.value)}
+            placeholder="e.g. 350.00"
+            className={`${field} mt-1`}
+          />
+          <span className="mt-1 block text-xs text-slate-500">
+            Shown on the customer's tracking page invoice. Leave blank to quote later.
+          </span>
+        </label>
+        <label className="text-sm text-slate-600">
+          Fee description
+          <input
+            value={form.feeNote}
+            onChange={(event) => set("feeNote", event.target.value)}
+            placeholder="e.g. Air freight + customs clearance"
             className={`${field} mt-1`}
           />
         </label>
