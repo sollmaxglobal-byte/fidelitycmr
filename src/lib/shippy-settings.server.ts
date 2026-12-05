@@ -112,16 +112,23 @@ export function normalisePaymentMethods(input: unknown): PaymentMethod[] {
     .filter((method) => method.name.length > 0);
 }
 
-/** Older builds hard-coded this inbox; the site must use the admin email instead. */
-const LEGACY_CONTACT_EMAIL = "support@developerplug.com";
+/**
+ * Older builds hard-coded these inboxes; the site must show the admin email
+ * instead, never a stale developer address.
+ */
+const LEGACY_EMAILS = new Set(["support@developerplug.com", "sollmaxglobal@gmail.com"]);
 
 /** The contact inbox follows the website admin email unless one is set explicitly. */
 function withContactEmail(settings: ShippySettings): ShippySettings {
   const contact = String(settings.contactEmail ?? "")
     .trim()
     .toLowerCase();
-  if (contact && contact !== LEGACY_CONTACT_EMAIL) return settings;
-  return { ...settings, contactEmail: settings.adminEmail || DEFAULT_ADMIN_EMAIL };
+  if (contact && !LEGACY_EMAILS.has(contact)) return settings;
+  const admin = String(settings.adminEmail ?? "")
+    .trim()
+    .toLowerCase();
+  const next = admin && !LEGACY_EMAILS.has(admin) ? admin : DEFAULT_ADMIN_EMAIL;
+  return { ...settings, contactEmail: next };
 }
 
 /**

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Mail, RefreshCw } from "lucide-react";
+import { CheckCircle2, ClipboardList, Mail, RefreshCw } from "lucide-react";
 import { SHIPMENT_STATUSES } from "@/data/shipments";
 import { opsAddUpdate, opsOverview } from "@/lib/shippy.functions";
 import { formatMoney, formatStamp } from "@/lib/shippy-format";
@@ -18,7 +18,15 @@ import {
 
 type Overview = Awaited<ReturnType<typeof opsOverview>>;
 
-export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired: () => void }) {
+export function OpsOverviewTab({
+  token,
+  onExpired,
+  onOpenTrackingList,
+}: {
+  token: string;
+  onExpired: () => void;
+  onOpenTrackingList?: () => void;
+}) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [selected, setSelected] = useState("");
   const [update, setUpdate] = useState({
@@ -80,9 +88,16 @@ export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired:
         title="Shipments"
         description="Select a shipment to publish its next tracking update."
         actions={
-          <button type="button" onClick={() => refresh(token)} className={opsSecondary}>
-            <RefreshCw className="h-4 w-4" /> Refresh
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenTrackingList && (
+              <button type="button" onClick={onOpenTrackingList} className={opsPrimary}>
+                <ClipboardList className="h-4 w-4" /> Tracking list
+              </button>
+            )}
+            <button type="button" onClick={() => refresh(token)} className={opsSecondary}>
+              <RefreshCw className="h-4 w-4" /> Refresh
+            </button>
+          </div>
         }
       >
         <div className="-mx-5 overflow-x-auto px-5">

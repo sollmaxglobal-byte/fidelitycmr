@@ -299,6 +299,7 @@ export async function adminOverview() {
     shipments: store.shipments.map((s) => ({
       trackingNumber: s.trackingNumber,
       status: s.status,
+      createdAt: s.shippedAt,
       updatedAt: s.updatedAt,
       origin: s.origin.label,
       destination: s.destination.label,
