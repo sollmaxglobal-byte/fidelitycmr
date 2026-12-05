@@ -128,6 +128,8 @@ export async function createShipment(input: {
   recipientPhone: string;
   recipientEmail: string;
   comment: string;
+  feeAmount: number;
+  feeNote: string;
 }) {
   const store = await load();
   const exists = store.shipments.some(
@@ -163,6 +165,8 @@ export async function createShipment(input: {
     },
     dutyFee: 0,
     dutyPaid: false,
+    feeAmount: input.feeAmount,
+    feeNote: input.feeNote,
     events: [
       {
         id: `${input.trackingNumber}-${Date.now()}`,
@@ -184,6 +188,8 @@ export async function addTrackingUpdate(input: {
   status: ShipmentStatus;
   location: string;
   comment: string;
+  feeAmount?: number;
+  feeNote?: string;
 }) {
   const store = await load();
   const shipment = store.shipments.find(
@@ -210,6 +216,11 @@ export async function addTrackingUpdate(input: {
   }
   if (input.status === "Delivered") {
     shipment.current = shipment.destination;
+  }
+  // The fee is set by the operations team and shown on the public invoice.
+  if (input.feeAmount !== undefined) {
+    shipment.feeAmount = Math.max(0, input.feeAmount);
+    shipment.feeNote = input.feeNote ?? "";
   }
 
   const mail = updateEmail(shipment, event);
@@ -247,6 +258,7 @@ export async function adminOverview() {
       updatedAt: s.updatedAt,
       origin: s.origin.label,
       destination: s.destination.label,
+      fee: s.feeAmount ?? 0,
       subscribers: store.subscribers.filter(
         (sub) => normalise(sub.trackingNumber) === normalise(s.trackingNumber),
       ).length,

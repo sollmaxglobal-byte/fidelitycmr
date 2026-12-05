@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { NavoraLogo } from "./NavoraLogo";
+import { useSiteName } from "@/hooks/useSiteName";
 
 const serviceLinks = [
   { to: "/services", label: "Sea/Ocean Freight", icon: "fa-ship" },
@@ -57,6 +58,7 @@ export function ShippyHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   const [mobileServices, setMobileServices] = useState(false);
+  const siteName = useSiteName();
 
   return (
     <header className="relative z-50 bg-white shadow-lg">
@@ -95,7 +97,7 @@ export function ShippyHeader() {
           <div className="flex h-20 items-center justify-between">
             {/* Logo */}
             <div className="flex flex-shrink-0 items-center">
-              <NavoraLogo link />
+              <NavoraLogo link name={siteName} />
             </div>
 
             {/* Desktop Navigation */}

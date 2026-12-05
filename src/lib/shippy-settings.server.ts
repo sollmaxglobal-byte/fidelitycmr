@@ -9,7 +9,16 @@ import path from "node:path";
  * without a redeploy. Environment variables (when provided) always win, so a
  * real secret can replace these defaults at any time.
  */
+/** A way for a customer to pay the shipping fee shown on the tracking page. */
+export type PaymentMethod = {
+  id: string;
+  name: string;
+  details: string;
+  enabled: boolean;
+};
+
 export type ShippySettings = {
+  siteName: string;
   adminEmail: string;
   adminPasswordHash: string;
   emailFrom: string;
@@ -17,6 +26,7 @@ export type ShippySettings = {
   tawkEnabled: boolean;
   tawkPropertyId: string;
   tawkWidgetId: string;
+  paymentMethods: PaymentMethod[];
 };
 
 export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash">;
@@ -24,8 +34,9 @@ export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash">;
 const DATA_DIR = path.join(process.cwd(), ".data");
 const FILE = path.join(DATA_DIR, "settings.json");
 
-export const DEFAULT_ADMIN_EMAIL = "sollmaxglobal@gmail.com";
-export const DEFAULT_ADMIN_PASSWORD = "Camweb237";
+export const DEFAULT_SITE_NAME = "Navora Logistics";
+export const DEFAULT_ADMIN_EMAIL = "navoralogisticsltd@gmail.com";
+export const DEFAULT_ADMIN_PASSWORD = "Navora-Ops#7Kq9";
 
 export function hashPassword(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -33,6 +44,7 @@ export function hashPassword(value: string) {
 
 function defaults(): ShippySettings {
   return {
+    siteName: DEFAULT_SITE_NAME,
     adminEmail: DEFAULT_ADMIN_EMAIL,
     adminPasswordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
     emailFrom: "Navora Logistics <onboarding@resend.dev>",
@@ -40,7 +52,29 @@ function defaults(): ShippySettings {
     tawkEnabled: true,
     tawkPropertyId: "",
     tawkWidgetId: "",
+    paymentMethods: [
+      { id: "bank-transfer", name: "Bank transfer", details: "", enabled: true },
+      { id: "mobile-money", name: "Mobile money", details: "", enabled: true },
+      { id: "cash-on-delivery", name: "Cash on delivery", details: "", enabled: true },
+    ],
   };
+}
+
+/** Keeps payment methods within sane bounds before they are stored. */
+export function normalisePaymentMethods(input: unknown): PaymentMethod[] {
+  if (!Array.isArray(input)) return [];
+  return input
+    .slice(0, 12)
+    .map((raw, index) => {
+      const item = (raw ?? {}) as Partial<PaymentMethod>;
+      return {
+        id: String(item.id ?? "").trim().slice(0, 40) || `method-${index + 1}`,
+        name: String(item.name ?? "").trim().slice(0, 40),
+        details: String(item.details ?? "").trim().slice(0, 300),
+        enabled: item.enabled !== false,
+      };
+    })
+    .filter((method) => method.name.length > 0);
 }
 
 let cache: ShippySettings | null = null;

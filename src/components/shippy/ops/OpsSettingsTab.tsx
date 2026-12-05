@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Loader2, MessageCircle, Save, Settings2 } from "lucide-react";
+import { ExternalLink, Globe2, Loader2, MessageCircle, Save, Settings2 } from "lucide-react";
 import { opsSaveSettings, opsSettings } from "@/lib/shippy.functions";
 
 const field =
@@ -12,10 +12,12 @@ export function OpsSettingsTab({
   token,
   onExpired,
   onToken,
+  onSiteName,
 }: {
   token: string;
   onExpired: () => void;
   onToken: (token: string) => void;
+  onSiteName?: (name: string) => void;
 }) {
   const [form, setForm] = useState<FormState | null>(null);
   const [notice, setNotice] = useState("");
@@ -73,6 +75,7 @@ export function OpsSettingsTab({
           const result = await opsSaveSettings({
             data: {
               token,
+              siteName: form.siteName,
               adminEmail: form.adminEmail,
               emailFrom: form.emailFrom,
               contactEmail: form.contactEmail,
@@ -83,7 +86,8 @@ export function OpsSettingsTab({
             },
           });
           onToken(result.token);
-          setForm({ ...form, newPassword: "" });
+          onSiteName?.(result.siteName);
+          setForm({ ...form, newPassword: "", siteName: result.siteName });
           setNotice("Settings saved.");
         } catch (err) {
           const message = (err as Error).message;
@@ -94,6 +98,25 @@ export function OpsSettingsTab({
         }
       }}
     >
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+          <Globe2 className="h-5 w-5 text-blue-600" /> Website identity
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          The name customers see in the site header, footer, invoice and this console.
+        </p>
+        <label className="mt-5 block text-sm text-slate-600">
+          Website name
+          <input
+            required
+            value={form.siteName}
+            onChange={(event) => set("siteName", event.target.value)}
+            placeholder="e.g. Navora Logistics"
+            className={`${field} mt-1 sm:max-w-sm`}
+          />
+        </label>
+      </div>
+
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
           <Settings2 className="h-5 w-5 text-blue-600" /> Admin access & email

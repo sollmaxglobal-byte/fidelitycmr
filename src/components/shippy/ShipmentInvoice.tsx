@@ -1,17 +1,34 @@
 import { BadgeCheck, Clock, MapPin, Printer } from "lucide-react";
 import { NavoraMark } from "@/components/shippy/NavoraLogo";
 import type { Shipment } from "@/data/shipments";
+import type { PaymentMethod } from "@/lib/shippy-settings.server";
 import { buildInvoice } from "@/lib/invoice";
 import { formatDate, formatMoney, formatStamp } from "@/lib/shippy-format";
+import { useSiteName } from "@/hooks/useSiteName";
+
+const PAYMENT_STATUS: Record<string, { label: string; className: string }> = {
+  due: { label: "Payment due", className: "bg-amber-100 text-amber-700" },
+  quote: { label: "Awaiting quote", className: "bg-slate-100 text-slate-700" },
+};
 
 /**
  * Professional shipment invoice shown on the public tracking page.
- * Every field bound to the shipment record refreshes with the page's live
- * polling, so the invoice follows the shipment as the operations team
- * publishes updates.
+ * The fee comes from the operations console and every field bound to the
+ * shipment record refreshes with the page's live polling, so the invoice
+ * follows the shipment as the team publishes updates.
  */
-export function ShipmentInvoice({ shipment, syncedAt }: { shipment: Shipment; syncedAt: number }) {
+export function ShipmentInvoice({
+  shipment,
+  syncedAt,
+  methods = [],
+}: {
+  shipment: Shipment;
+  syncedAt: number;
+  methods?: PaymentMethod[];
+}) {
+  const siteName = useSiteName();
   const invoice = buildInvoice(shipment);
+  const paymentStatus = PAYMENT_STATUS[invoice.status];
 
   const printInvoice = () => {
     document.body.classList.add("print-invoice-only");
@@ -28,7 +45,7 @@ export function ShipmentInvoice({ shipment, syncedAt }: { shipment: Shipment; sy
         <div className="flex items-center gap-3">
           <NavoraMark variant="light" className="h-10 w-10" />
           <div>
-            <p className="text-lg font-bold leading-tight">Navora Logistics</p>
+            <p className="text-lg font-bold leading-tight">{siteName}</p>
             <p className="text-xs text-slate-300">
               Global freight, courier &amp; customs clearance
             </p>
@@ -74,11 +91,9 @@ export function ShipmentInvoice({ shipment, syncedAt }: { shipment: Shipment; sy
             Payment
           </p>
           <span
-            className={`mt-1 inline-flex rounded-full px-3 py-1 text-sm font-semibold ${
-              invoice.paid ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
-            }`}
+            className={`mt-1 inline-flex rounded-full px-3 py-1 text-sm font-semibold ${paymentStatus.className}`}
           >
-            {invoice.paid ? "Paid in full" : "Payment due"}
+            {paymentStatus.label}
           </span>
           <p className="mt-2 text-sm text-slate-600">
             Customs duty {shipment.dutyPaid ? "settled" : "outstanding"}
@@ -118,6 +133,32 @@ export function ShipmentInvoice({ shipment, syncedAt }: { shipment: Shipment; sy
           </tfoot>
         </table>
       </div>
+
+      {invoice.status === "due" && methods.length > 0 && (
+        <div className="border-t border-slate-100 px-6 py-5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            How to pay
+          </p>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {methods.map((method) => (
+              <li
+                key={method.id}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+              >
+                <p className="text-sm font-semibold text-slate-900">{method.name}</p>
+                {method.details && (
+                  <p className="mt-0.5 whitespace-pre-line break-words text-xs text-slate-600">
+                    {method.details}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500">
+            Quote invoice {invoice.number} with your payment.
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">

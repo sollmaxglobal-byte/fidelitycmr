@@ -49,7 +49,7 @@ export function SiteHeader() {
           {user ? (
             <>
               {isAdmin && (
-                <Button variant="ghost" onClick={() => nav({ to: "/admin" })}>
+                <Button variant="ghost" onClick={() => nav({ to: "/admin-panel" })}>
                   {t("nav.admin")}
                 </Button>
               )}
@@ -110,7 +110,7 @@ export function SiteHeader() {
                       variant="outline"
                       onClick={() => {
                         setOpen(false);
-                        nav({ to: "/admin" });
+                        nav({ to: "/admin-panel" });
                       }}
                     >
                       {t("nav.admin")}

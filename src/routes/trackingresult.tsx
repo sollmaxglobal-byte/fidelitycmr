@@ -13,7 +13,8 @@ import {
   User,
 } from "lucide-react";
 import type { Shipment } from "@/data/shipments";
-import { getShipment } from "@/lib/shippy.functions";
+import type { PaymentMethod } from "@/lib/shippy-settings.server";
+import { getPaymentMethods, getShipment } from "@/lib/shippy.functions";
 import { formatDate, formatMoney, formatStamp } from "@/lib/shippy-format";
 import { ShippyLayout } from "@/components/shippy/ShippyLayout";
 import { TrackForm } from "@/components/shippy/TrackForm";
@@ -70,6 +71,7 @@ const LIVE_REFRESH_MS = 15000;
 function TrackingResultPage() {
   const { number } = Route.useSearch();
   const [state, setState] = useState<TrackingState>({ loading: true });
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
 
   const load = useCallback(
     async (options: { silent?: boolean } = {}) => {
@@ -104,6 +106,12 @@ function TrackingResultPage() {
     const timer = window.setInterval(() => load({ silent: true }), LIVE_REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [number, load]);
+
+  useEffect(() => {
+    getPaymentMethods()
+      .then((result) => setPaymentMethods(result.methods))
+      .catch(() => setPaymentMethods([]));
+  }, []);
 
   const shipment = state.shipment;
 
@@ -332,7 +340,11 @@ function TrackingResultPage() {
               </div>
             </div>
 
-            <ShipmentInvoice shipment={shipment} syncedAt={state.syncedAt ?? Date.now()} />
+            <ShipmentInvoice
+              shipment={shipment}
+              syncedAt={state.syncedAt ?? Date.now()}
+              methods={paymentMethods}
+            />
 
             <EmailUpdates trackingNumber={shipment.trackingNumber} />
           </div>

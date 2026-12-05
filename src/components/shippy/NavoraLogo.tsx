@@ -4,6 +4,8 @@ type NavoraLogoProps = {
   variant?: "dark" | "light";
   className?: string;
   link?: boolean;
+  /** Website name configured in the admin console. */
+  name?: string;
 };
 
 const INK = "#0F1113";
@@ -37,8 +39,16 @@ export function NavoraMark({
   );
 }
 
-export function NavoraLogo({ variant = "dark", className = "", link = false }: NavoraLogoProps) {
+export function NavoraLogo({
+  variant = "dark",
+  className = "",
+  link = false,
+  name = "Navora Logistics",
+}: NavoraLogoProps) {
   const isLight = variant === "light";
+  const words = name.trim().split(/\s+/);
+  const first = words[0] || "Navora";
+  const rest = words.slice(1).join(" ");
 
   const logo = (
     <span className={`flex items-center gap-3 ${className}`}>
@@ -49,21 +59,23 @@ export function NavoraLogo({ variant = "dark", className = "", link = false }: N
             isLight ? "text-white" : "text-[#0F1113]"
           }`}
         >
-          Navora
+          {first}
         </span>
-        <span
-          className={`mt-1 text-[10px] font-semibold uppercase tracking-[0.32em] ${
-            isLight ? "text-[#2ECC71]" : "text-slate-500"
-          }`}
-        >
-          Logistics
-        </span>
+        {rest && (
+          <span
+            className={`mt-1 text-[10px] font-semibold uppercase tracking-[0.32em] ${
+              isLight ? "text-[#2ECC71]" : "text-slate-500"
+            }`}
+          >
+            {rest}
+          </span>
+        )}
       </span>
     </span>
   );
 
   return link ? (
-    <Link to="/" aria-label="Navora Logistics home">
+    <Link to="/" aria-label={`${name} home`}>
       {logo}
     </Link>
   ) : (

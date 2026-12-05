@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { NavoraLogo } from "./NavoraLogo";
+import { useSiteInfo } from "@/hooks/useSiteName";
 
 const quickLinks = [
   { to: "/", label: "Home" },
@@ -46,6 +47,8 @@ function FooterTrackForm() {
 }
 
 export function ShippyFooter() {
+  const { siteName, contactEmail } = useSiteInfo();
+
   return (
     <footer className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white">
       {/* Main Footer Content */}
@@ -54,7 +57,7 @@ export function ShippyFooter() {
           {/* Company Info */}
           <div className="lg:col-span-2">
             <div className="mb-6">
-              <NavoraLogo variant="light" link />
+              <NavoraLogo variant="light" link name={siteName} />
             </div>
             <p className="mb-6 leading-relaxed text-gray-300">
               Providing Smart Logistics Solutions Across The World. We deliver excellence in
@@ -104,10 +107,10 @@ export function ShippyFooter() {
                 <div>
                   <p className="text-sm text-gray-400">Email Us</p>
                   <a
-                    href="mailto:support@developerplug.com"
+                    href={`mailto:${contactEmail}`}
                     className="text-white transition-colors hover:text-primary-400"
                   >
-                    support@developerplug.com
+                    {contactEmail}
                   </a>
                 </div>
               </div>
@@ -146,7 +149,7 @@ export function ShippyFooter() {
           <div className="flex flex-col items-center justify-between space-y-4 md:flex-row md:space-y-0">
             <div className="text-center md:text-left">
               <p className="text-sm text-gray-400">
-                Copyright © {new Date().getFullYear()} Navora Logistics. All rights reserved.
+                Copyright © {new Date().getFullYear()} {siteName}. All rights reserved.
               </p>
             </div>
             <div className="flex items-center space-x-6 text-sm">

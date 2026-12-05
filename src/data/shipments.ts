@@ -42,6 +42,9 @@ export type Shipment = {
   recipient: { name: string; address: string; phone: string; email?: string };
   dutyFee: number;
   dutyPaid: boolean;
+  /** Shipping fee set by the operations team; 0 means not quoted yet. */
+  feeAmount: number;
+  feeNote: string;
   events: TrackingEvent[];
 };
 
