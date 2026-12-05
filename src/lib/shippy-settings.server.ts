@@ -76,7 +76,7 @@ function defaults(): ShippySettings {
     adminEmail: DEFAULT_ADMIN_EMAIL,
     adminPasswordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
     emailFrom: "Navora Logistics <onboarding@resend.dev>",
-    contactEmail: "support@developerplug.com",
+    contactEmail: DEFAULT_ADMIN_EMAIL,
     tawkEnabled: true,
     tawkPropertyId: "",
     tawkWidgetId: "",
@@ -112,13 +112,32 @@ export function normalisePaymentMethods(input: unknown): PaymentMethod[] {
     .filter((method) => method.name.length > 0);
 }
 
-let cache: ShippySettings | null = null;
+/** Older builds hard-coded this inbox; the site must use the admin email instead. */
+const LEGACY_CONTACT_EMAIL = "support@developerplug.com";
+
+/** The contact inbox follows the website admin email unless one is set explicitly. */
+function withContactEmail(settings: ShippySettings): ShippySettings {
+  const contact = String(settings.contactEmail ?? "")
+    .trim()
+    .toLowerCase();
+  if (contact && contact !== LEGACY_CONTACT_EMAIL) return settings;
+  return { ...settings, contactEmail: settings.adminEmail || DEFAULT_ADMIN_EMAIL };
+}
+
+/**
+ * Last copy this process read or wrote. Only used when the settings file cannot
+ * be read at all (e.g. a read-only serverless filesystem).
+ */
+let memory: ShippySettings | null = null;
 
 async function persist(store: ShippySettings) {
-  cache = store;
+  memory = store;
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(FILE, JSON.stringify(store, null, 2), "utf8");
+    // Write then rename so a reader never sees a half-written file.
+    const tmp = `${FILE}.${process.pid}.${Date.now()}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
+    await fs.rename(tmp, FILE);
   } catch (error) {
     // Serverless hosts (e.g. Vercel) ship a read-only filesystem. Keep the
     // values in memory for this instance instead of failing the request.
@@ -126,22 +145,37 @@ async function persist(store: ShippySettings) {
   }
 }
 
-export async function readSettings(): Promise<ShippySettings> {
-  if (cache) return cache;
-  const base = defaults();
+/** Reads the saved settings from disk, merged over the defaults. */
+async function readFromDisk(): Promise<ShippySettings | null> {
   try {
     const raw = JSON.parse(await fs.readFile(FILE, "utf8")) as Partial<ShippySettings>;
-    cache = { ...base, ...raw };
+    return withContactEmail({ ...defaults(), ...raw });
   } catch {
-    cache = base;
-    await persist(cache);
+    return null;
   }
-  return cache;
+}
+
+/**
+ * Always re-reads the file: the console is served by more than one
+ * process/instance, so a cached copy made saved settings appear to revert to
+ * their old values.
+ */
+export async function readSettings(): Promise<ShippySettings> {
+  const fromDisk = await readFromDisk();
+  if (fromDisk) {
+    memory = fromDisk;
+    return fromDisk;
+  }
+  if (memory) return memory;
+  const base = defaults();
+  await persist(base);
+  return base;
 }
 
 export async function saveSettings(patch: Partial<ShippySettings>): Promise<ShippySettings> {
-  const current = await readSettings();
-  const next = { ...current, ...patch };
+  // Merge into the newest saved values, never into this instance's stale copy.
+  const current = (await readFromDisk()) ?? memory ?? defaults();
+  const next = withContactEmail({ ...current, ...patch });
   await persist(next);
   return next;
 }

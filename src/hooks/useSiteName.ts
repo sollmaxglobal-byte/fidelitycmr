@@ -3,7 +3,8 @@ import { getSiteInfo } from "@/lib/shippy.functions";
 
 /** Shown until the admin's saved settings arrive. */
 export const FALLBACK_SITE_NAME = "Navora Logistics";
-export const FALLBACK_CONTACT_EMAIL = "support@developerplug.com";
+/** The website admin email, shown until the admin's saved settings arrive. */
+export const FALLBACK_CONTACT_EMAIL = "sollmaxglobal@gmail.com";
 
 export type SiteInfo = { siteName: string; contactEmail: string };
 

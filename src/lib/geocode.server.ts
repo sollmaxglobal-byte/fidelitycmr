@@ -30,7 +30,7 @@ export async function geocodePlace(query: string): Promise<Place | null> {
 
     const response = await fetch(url, {
       headers: {
-        "User-Agent": "NavoraLogistics/1.0 (support@developerplug.com)",
+        "User-Agent": "NavoraLogistics/1.0 (sollmaxglobal@gmail.com)",
         "Accept-Language": "en",
       },
       signal: AbortSignal.timeout(7000),

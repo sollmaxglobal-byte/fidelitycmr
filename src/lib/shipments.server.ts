@@ -19,30 +19,50 @@ type Store = { shipments: Shipment[]; subscribers: Subscriber[]; outbox: OutboxI
 const DATA_DIR = path.join(process.cwd(), ".data");
 const STORE_FILE = path.join(DATA_DIR, "shipments.json");
 
-let cache: Store | null = null;
+/**
+ * Last copy this process read or wrote. Only used when the store file cannot be
+ * read at all (e.g. a read-only serverless filesystem).
+ */
+let memory: Store | null = null;
 
+const emptyStore = (): Store => ({ shipments: [], subscribers: [], outbox: [] });
+
+/**
+ * Reads the store from disk on every call. The file is tiny, and the console is
+ * served by more than one process/instance (dev-server restarts, a second
+ * instance, serverless invocations). A long-lived in-memory cache made those
+ * instances disagree: a shipment created by one was missing from the admin
+ * panel and "not found" on the public tracking page.
+ */
 async function load(): Promise<Store> {
-  if (cache) return cache;
   try {
-    const raw = await fs.readFile(STORE_FILE, "utf8");
-    const parsed = JSON.parse(raw) as Store;
-    cache = {
+    const parsed = JSON.parse(await fs.readFile(STORE_FILE, "utf8")) as Partial<Store>;
+    memory = {
       shipments: parsed.shipments ?? [],
       subscribers: parsed.subscribers ?? [],
       outbox: parsed.outbox ?? [],
     };
-  } catch {
-    cache = { shipments: [], subscribers: [], outbox: [] };
-    await persist(cache);
+    return memory;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      const store = emptyStore();
+      await persist(store);
+      return store;
+    }
+    // Unreadable file or read-only filesystem: keep serving this instance's
+    // copy so the console keeps working instead of dropping every shipment.
+    return memory ?? emptyStore();
   }
-  return cache;
 }
 
 async function persist(store: Store) {
-  cache = store;
+  memory = store;
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(STORE_FILE, JSON.stringify(store, null, 2), "utf8");
+    // Write then rename so a reader never sees a half-written store.
+    const tmp = `${STORE_FILE}.${process.pid}.${Date.now()}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
+    await fs.rename(tmp, STORE_FILE);
   } catch (error) {
     // Serverless hosts (e.g. Vercel) ship a read-only filesystem. Keep the
     // values in memory for this instance instead of failing the request.
