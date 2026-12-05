@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Place, Shipment, ShipmentStatus, TrackingEvent } from "@/data/shipments";
 import { confirmationEmail, deliverMail, updateEmail } from "@/lib/shippy-mail.server";
 import { geocodePlace } from "@/lib/geocode.server";
+import { listJson, readJson, storageReady, writeJson } from "@/lib/shippy-storage.server";
 
 export type Subscriber = { email: string; trackingNumber: string; createdAt: string };
 export type OutboxItem = {
@@ -19,6 +20,11 @@ type Store = { shipments: Shipment[]; subscribers: Subscriber[]; outbox: OutboxI
 const DATA_DIR = path.join(process.cwd(), ".data");
 const STORE_FILE = path.join(DATA_DIR, "shipments.json");
 
+/** Paths inside the durable Supabase storage bucket (production). */
+const SHIPMENT_DIR = "shipments";
+const SUBSCRIBERS_FILE = "subscribers.json";
+const OUTBOX_FILE = "outbox.json";
+
 /**
  * Last copy this process read or wrote. Only used when the store file cannot be
  * read at all (e.g. a read-only serverless filesystem).
@@ -26,6 +32,25 @@ const STORE_FILE = path.join(DATA_DIR, "shipments.json");
 let memory: Store | null = null;
 
 const emptyStore = (): Store => ({ shipments: [], subscribers: [], outbox: [] });
+
+function normalise(value: string) {
+  return value.trim().toUpperCase();
+}
+
+/** Storage object names must be safe for any tracking number the console accepts. */
+function recordKey(value: string) {
+  return normalise(value).replace(/[^A-Z0-9-]/g, "-");
+}
+
+const shipmentPath = (number: string) => `${SHIPMENT_DIR}/${recordKey(number)}.json`;
+
+function mailId() {
+  return `mail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+// ---------------------------------------------------------------------------
+// File fallback: used in local development, where .data/ is writable.
+// ---------------------------------------------------------------------------
 
 /**
  * Reads the store from disk on every call. The file is tiny, and the console is
@@ -97,16 +122,50 @@ async function persist(store: Store): Promise<boolean> {
   }
 }
 
-function normalise(value: string) {
-  return value.trim().toUpperCase();
+// ---------------------------------------------------------------------------
+// Durable storage helpers (production).
+// ---------------------------------------------------------------------------
+
+async function storageGetShipment(number: string) {
+  return readJson<Shipment>(shipmentPath(number));
 }
+
+async function storageListShipments() {
+  const names = await listJson(SHIPMENT_DIR);
+  // One unreadable object must not hide every other shipment from the console.
+  const results = await Promise.allSettled(
+    names.map((name) => readJson<Shipment>(`${SHIPMENT_DIR}/${name}`)),
+  );
+  return results
+    .flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : []))
+    .sort((a, b) => b.shippedAt.localeCompare(a.shippedAt));
+}
+
+async function storageSubscribers() {
+  return (await readJson<Record<string, Subscriber[]>>(SUBSCRIBERS_FILE)) ?? {};
+}
+
+async function storageOutbox() {
+  return (await readJson<OutboxItem[]>(OUTBOX_FILE)) ?? [];
+}
+
+// ---------------------------------------------------------------------------
+// Public API used by the server functions.
+// ---------------------------------------------------------------------------
 
 /**
  * Builds a tracking number the store has never used: the admin's prefix plus
  * random digits, padded to the configured maximum length.
  */
 export async function generateTrackingNumber(prefix: string, maxLength: number) {
-  const store = await load();
+  const taken = new Set<string>();
+  if (await storageReady()) {
+    for (const name of await listJson(SHIPMENT_DIR)) taken.add(name.replace(/\.json$/, ""));
+  } else {
+    const store = await load();
+    for (const shipment of store.shipments) taken.add(recordKey(shipment.trackingNumber));
+  }
+
   const cleanPrefix =
     normalise(prefix)
       .replace(/[^A-Z0-9-]/g, "")
@@ -118,14 +177,24 @@ export async function generateTrackingNumber(prefix: string, maxLength: number) 
     let suffix = "";
     for (let i = 0; i < digits; i += 1) suffix += Math.floor(Math.random() * 10);
     const candidate = `${cleanPrefix}${suffix}`;
-    const taken = store.shipments.some((s) => normalise(s.trackingNumber) === normalise(candidate));
-    if (!taken) return candidate;
+    if (!taken.has(recordKey(candidate))) return candidate;
   }
   // Every random draw collided: fall back to a timestamp suffix that still fits.
   return `${cleanPrefix}${Date.now().toString().slice(-digits)}`;
 }
 
 export async function findShipment(trackingNumber: string) {
+  if (await storageReady()) {
+    const shipment = await storageGetShipment(trackingNumber);
+    if (!shipment) return { found: false as const };
+    const subscribers = await storageSubscribers();
+    return {
+      found: true as const,
+      shipment,
+      subscribers: (subscribers[recordKey(shipment.trackingNumber)] ?? []).length,
+    };
+  }
+
   const store = await load();
   const shipment = store.shipments.find(
     (s) => normalise(s.trackingNumber) === normalise(trackingNumber),
@@ -145,36 +214,60 @@ export function addSubscriber(trackingNumber: string, email: string) {
 }
 
 async function addSubscriberNow(trackingNumber: string, email: string) {
-  const store = await load();
-  const shipment = store.shipments.find(
-    (s) => normalise(s.trackingNumber) === normalise(trackingNumber),
-  );
+  const useStorage = await storageReady();
+  const store = useStorage ? null : await load();
+  const shipment = useStorage
+    ? await storageGetShipment(trackingNumber)
+    : store!.shipments.find((s) => normalise(s.trackingNumber) === normalise(trackingNumber));
   if (!shipment) return { ok: false as const, message: "Tracking number not found." };
 
-  const exists = store.subscribers.some(
-    (s) => normalise(s.trackingNumber) === normalise(shipment.trackingNumber) && s.email === email,
-  );
-  if (!exists) {
-    store.subscribers.push({
-      email,
-      trackingNumber: shipment.trackingNumber,
-      createdAt: new Date().toISOString(),
-    });
-  }
+  const key = recordKey(shipment.trackingNumber);
+  const subscribers = useStorage ? await storageSubscribers() : null;
+  const list = useStorage
+    ? (subscribers![key] ?? [])
+    : store!.subscribers.filter(
+        (s) => normalise(s.trackingNumber) === normalise(shipment.trackingNumber),
+      );
+  const exists = list.some((s) => s.email === email);
 
   const mail = confirmationEmail(shipment);
   const result = await deliverMail({ to: email, subject: mail.subject, html: mail.html });
-  store.outbox.unshift({
-    id: `mail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+  const outboxItem: OutboxItem = {
+    id: mailId(),
     to: email,
     subject: mail.subject,
     status: result.status,
     createdAt: new Date().toISOString(),
     error: result.error,
-  });
-  store.outbox = store.outbox.slice(0, 40);
-  if (!(await persist(store))) {
-    return { ok: false as const, message: "Could not save your subscription. Please try again." };
+  };
+
+  if (useStorage) {
+    if (!exists) {
+      subscribers![key] = [
+        ...list,
+        { email, trackingNumber: shipment.trackingNumber, createdAt: new Date().toISOString() },
+      ];
+    }
+    try {
+      await writeJson(SUBSCRIBERS_FILE, subscribers);
+      const outbox = await storageOutbox();
+      await writeJson(OUTBOX_FILE, [outboxItem, ...outbox].slice(0, 40));
+    } catch {
+      return { ok: false as const, message: "Could not save your subscription. Please try again." };
+    }
+  } else {
+    if (!exists) {
+      store!.subscribers.push({
+        email,
+        trackingNumber: shipment.trackingNumber,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    store!.outbox.unshift(outboxItem);
+    store!.outbox = store!.outbox.slice(0, 40);
+    if (!(await persist(store!))) {
+      return { ok: false as const, message: "Could not save your subscription. Please try again." };
+    }
   }
 
   return {
@@ -209,19 +302,9 @@ export type CreateShipmentInput = {
   feeNote: string;
 };
 
-export function createShipment(input: CreateShipmentInput) {
-  return serialize(() => createShipmentNow(input));
-}
-
-async function createShipmentNow(input: CreateShipmentInput) {
-  const store = await load();
-  const exists = store.shipments.some(
-    (s) => normalise(s.trackingNumber) === normalise(input.trackingNumber),
-  );
-  if (exists) return { ok: false as const, message: "That tracking number already exists." };
-
+function buildShipment(input: CreateShipmentInput): Shipment {
   const now = new Date().toISOString();
-  const shipment: Shipment = {
+  return {
     trackingNumber: input.trackingNumber,
     status: input.status,
     mode: input.mode,
@@ -260,7 +343,33 @@ async function createShipmentNow(input: CreateShipmentInput) {
       },
     ],
   };
+}
 
+export function createShipment(input: CreateShipmentInput) {
+  return serialize(() => createShipmentNow(input));
+}
+
+async function createShipmentNow(input: CreateShipmentInput) {
+  if (await storageReady()) {
+    if (await storageGetShipment(input.trackingNumber)) {
+      return { ok: false as const, message: "That tracking number already exists." };
+    }
+    const shipment = buildShipment(input);
+    try {
+      await writeJson(shipmentPath(input.trackingNumber), shipment);
+    } catch {
+      return { ok: false as const, message: "The shipment could not be saved. Please try again." };
+    }
+    return { ok: true as const, shipment };
+  }
+
+  const store = await load();
+  const exists = store.shipments.some(
+    (s) => normalise(s.trackingNumber) === normalise(input.trackingNumber),
+  );
+  if (exists) return { ok: false as const, message: "That tracking number already exists." };
+
+  const shipment = buildShipment(input);
   store.shipments.unshift(shipment);
   if (!(await persist(store))) {
     return { ok: false as const, message: "The shipment could not be saved. Please try again." };
@@ -282,10 +391,11 @@ export function addTrackingUpdate(input: AddTrackingUpdateInput) {
 }
 
 async function addTrackingUpdateNow(input: AddTrackingUpdateInput) {
-  const store = await load();
-  const shipment = store.shipments.find(
-    (s) => normalise(s.trackingNumber) === normalise(input.trackingNumber),
-  );
+  const useStorage = await storageReady();
+  const store = useStorage ? null : await load();
+  const shipment = useStorage
+    ? await storageGetShipment(input.trackingNumber)
+    : store!.shipments.find((s) => normalise(s.trackingNumber) === normalise(input.trackingNumber));
   if (!shipment) return { ok: false as const, message: "Tracking number not found." };
 
   const event: TrackingEvent = {
@@ -315,18 +425,23 @@ async function addTrackingUpdateNow(input: AddTrackingUpdateInput) {
   }
 
   const mail = updateEmail(shipment, event);
-  const recipients = store.subscribers.filter(
-    (s) => normalise(s.trackingNumber) === normalise(shipment.trackingNumber),
-  );
+  const key = recordKey(shipment.trackingNumber);
+  const subscribers = useStorage ? await storageSubscribers() : null;
+  const recipients = useStorage
+    ? (subscribers![key] ?? [])
+    : store!.subscribers.filter(
+        (s) => normalise(s.trackingNumber) === normalise(shipment.trackingNumber),
+      );
 
+  const newOutbox: OutboxItem[] = [];
   for (const recipient of recipients) {
     const result = await deliverMail({
       to: recipient.email,
       subject: mail.subject,
       html: mail.html,
     });
-    store.outbox.unshift({
-      id: `mail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    newOutbox.push({
+      id: mailId(),
       to: recipient.email,
       subject: mail.subject,
       status: result.status,
@@ -334,15 +449,48 @@ async function addTrackingUpdateNow(input: AddTrackingUpdateInput) {
       error: result.error,
     });
   }
-  store.outbox = store.outbox.slice(0, 40);
-  if (!(await persist(store))) {
-    return { ok: false as const, message: "The update could not be saved. Please try again." };
+
+  if (useStorage) {
+    try {
+      await writeJson(shipmentPath(shipment.trackingNumber), shipment);
+      if (newOutbox.length) {
+        const outbox = await storageOutbox();
+        await writeJson(OUTBOX_FILE, [...newOutbox, ...outbox].slice(0, 40));
+      }
+    } catch {
+      return { ok: false as const, message: "The update could not be saved. Please try again." };
+    }
+  } else {
+    store!.outbox = [...newOutbox, ...store!.outbox].slice(0, 40);
+    if (!(await persist(store!))) {
+      return { ok: false as const, message: "The update could not be saved. Please try again." };
+    }
   }
 
   return { ok: true as const, shipment, notified: recipients.length };
 }
 
 export async function adminOverview() {
+  if (await storageReady()) {
+    const shipments = await storageListShipments();
+    const subscribers = await storageSubscribers();
+    const outbox = await storageOutbox();
+    return {
+      shipments: shipments.map((s) => ({
+        trackingNumber: s.trackingNumber,
+        status: s.status,
+        createdAt: s.shippedAt,
+        updatedAt: s.updatedAt,
+        origin: s.origin.label,
+        destination: s.destination.label,
+        fee: s.feeAmount ?? 0,
+        subscribers: (subscribers[recordKey(s.trackingNumber)] ?? []).length,
+        events: s.events.length,
+      })),
+      outbox: outbox.slice(0, 12),
+    };
+  }
+
   const store = await load();
   return {
     shipments: store.shipments.map((s) => ({
