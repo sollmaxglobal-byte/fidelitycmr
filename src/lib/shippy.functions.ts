@@ -203,7 +203,9 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
         throw new Error("Enter the origin and destination locations.");
       }
       const number = trackingNumber(data.number);
-      if (number.length < 4) throw new Error("Enter a tracking number.");
+      if (number && number.length < 4) {
+        throw new Error("Tracking numbers need at least 4 characters.");
+      }
       if (!SHIPMENT_STATUSES.includes(data.status as ShipmentStatus)) {
         throw new Error("Choose a valid status.");
       }
@@ -246,14 +248,19 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
     if (!destination) {
       throw new Error(`Could not find "${data.destinationLabel}" on the map. Try "City, Country".`);
     }
-    const { createShipment } = await import("@/lib/shipments.server");
+    const { createShipment, generateTrackingNumber } = await import("@/lib/shipments.server");
+    const { readSettings } = await import("@/lib/shippy-settings.server");
+    const settings = await readSettings();
+    const trackingNumberValue =
+      data.trackingNumber ||
+      (await generateTrackingNumber(settings.trackingPrefix, settings.trackingMaxLength));
     const {
       token: _token,
       originLabel: _originLabel,
       destinationLabel: _destinationLabel,
       ...input
     } = data;
-    return createShipment({ ...input, origin, destination });
+    return createShipment({ ...input, trackingNumber: trackingNumberValue, origin, destination });
   });
 
 export const opsSettings = createServerFn({ method: "POST" })
@@ -269,6 +276,8 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
     (data: {
       token: string;
       siteName: string;
+      trackingPrefix: string;
+      trackingMaxLength: number | string;
       adminEmail: string;
       emailFrom: string;
       contactEmail: string;
@@ -292,6 +301,8 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       return {
         token: text(data.token, 200),
         siteName,
+        trackingPrefix: text(data.trackingPrefix, 8),
+        trackingMaxLength: data.trackingMaxLength,
         adminEmail,
         emailFrom: text(data.emailFrom, 160),
         contactEmail,
@@ -304,9 +315,18 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     await assertOpsToken(data.token);
-    const { hashPassword, opsToken, saveSettings } = await import("@/lib/shippy-settings.server");
+    const {
+      hashPassword,
+      normaliseTrackingLength,
+      normaliseTrackingPrefix,
+      opsToken,
+      saveSettings,
+    } = await import("@/lib/shippy-settings.server");
+    const trackingPrefix = normaliseTrackingPrefix(data.trackingPrefix);
     const saved = await saveSettings({
       siteName: data.siteName,
+      trackingPrefix,
+      trackingMaxLength: normaliseTrackingLength(data.trackingMaxLength, trackingPrefix),
       adminEmail: data.adminEmail,
       emailFrom: data.emailFrom,
       contactEmail: data.contactEmail,
@@ -315,7 +335,26 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkWidgetId: data.tawkWidgetId,
       ...(data.newPassword ? { adminPasswordHash: hashPassword(data.newPassword) } : {}),
     });
-    return { ok: true as const, token: await opsToken(), siteName: saved.siteName };
+    return {
+      ok: true as const,
+      token: await opsToken(),
+      siteName: saved.siteName,
+      trackingPrefix: saved.trackingPrefix,
+      trackingMaxLength: saved.trackingMaxLength,
+    };
+  });
+
+/** Next unused tracking number, built from the admin's prefix and length. */
+export const opsNextTrackingNumber = createServerFn({ method: "POST" })
+  .inputValidator((data: { token: string }) => ({ token: text(data.token, 200) }))
+  .handler(async ({ data }) => {
+    await assertOpsToken(data.token);
+    const { readSettings } = await import("@/lib/shippy-settings.server");
+    const { generateTrackingNumber } = await import("@/lib/shipments.server");
+    const settings = await readSettings();
+    return {
+      number: await generateTrackingNumber(settings.trackingPrefix, settings.trackingMaxLength),
+    };
   });
 
 /** Public brand + contact details, so the site follows the admin's settings. */

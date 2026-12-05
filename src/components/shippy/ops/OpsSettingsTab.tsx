@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Globe2, Loader2, MessageCircle, Save, Settings2 } from "lucide-react";
+import { ExternalLink, Globe2, Hash, Loader2, MessageCircle, Save, Settings2 } from "lucide-react";
 import { opsSaveSettings, opsSettings } from "@/lib/shippy.functions";
-
-const field =
-  "w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
+import { OpsCard, OpsNotice, opsField, opsHint, opsLabel, opsPrimary } from "./OpsUi";
 
 type Settings = Awaited<ReturnType<typeof opsSettings>>;
 type FormState = Settings & { newPassword: string };
@@ -43,7 +41,7 @@ export function OpsSettingsTab({
     return <p className="py-10 text-center text-sm text-slate-500">Loading settings…</p>;
   }
 
-  const set = (key: keyof FormState, value: string) =>
+  const set = (key: keyof FormState, value: string | number) =>
     setForm((current) => (current ? { ...current, [key]: value } : current));
 
   const propertyId = form.tawkPropertyId.trim();
@@ -63,6 +61,11 @@ export function OpsSettingsTab({
           className: "bg-amber-50 text-amber-700",
         };
 
+  const prefix = (form.trackingPrefix || "NAV-").trim().toUpperCase();
+  const maxLength = Number(form.trackingMaxLength) || 12;
+  const sampleDigits = "4827310569".repeat(2);
+  const exampleNumber = `${prefix}${sampleDigits.slice(0, Math.max(3, maxLength - prefix.length))}`;
+
   return (
     <form
       className="space-y-6"
@@ -76,6 +79,8 @@ export function OpsSettingsTab({
             data: {
               token,
               siteName: form.siteName,
+              trackingPrefix: form.trackingPrefix,
+              trackingMaxLength: form.trackingMaxLength,
               adminEmail: form.adminEmail,
               emailFrom: form.emailFrom,
               contactEmail: form.contactEmail,
@@ -87,7 +92,13 @@ export function OpsSettingsTab({
           });
           onToken(result.token);
           onSiteName?.(result.siteName);
-          setForm({ ...form, newPassword: "", siteName: result.siteName });
+          setForm({
+            ...form,
+            newPassword: "",
+            siteName: result.siteName,
+            trackingPrefix: result.trackingPrefix,
+            trackingMaxLength: result.trackingMaxLength,
+          });
           setNotice("Settings saved.");
         } catch (err) {
           const message = (err as Error).message;
@@ -98,84 +109,113 @@ export function OpsSettingsTab({
         }
       }}
     >
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-          <Globe2 className="h-5 w-5 text-blue-600" /> Website identity
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          The name customers see in the site header, footer, invoice and this console.
-        </p>
-        <label className="mt-5 block text-sm text-slate-600">
+      <OpsCard
+        title="Website identity"
+        icon={Globe2}
+        description="The name customers see in the site header, footer, invoice and this console."
+      >
+        <label className={`${opsLabel} max-w-sm`}>
           Website name
           <input
             required
             value={form.siteName}
             onChange={(event) => set("siteName", event.target.value)}
             placeholder="e.g. Navora Logistics"
-            className={`${field} mt-1 sm:max-w-sm`}
+            className={opsField}
           />
         </label>
-      </div>
+      </OpsCard>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-          <Settings2 className="h-5 w-5 text-blue-600" /> Admin access & email
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Sign-in details and the address used for notification emails.
+      <OpsCard
+        title="Tracking numbers"
+        icon={Hash}
+        description="How new shipments get their tracking number. Existing numbers never change."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={opsLabel}>
+            Prefix
+            <input
+              value={form.trackingPrefix}
+              onChange={(event) => set("trackingPrefix", event.target.value)}
+              placeholder="e.g. NAV-"
+              maxLength={8}
+              className={opsField}
+            />
+            <span className={opsHint}>Up to 8 characters: letters, numbers and dashes.</span>
+          </label>
+          <label className={opsLabel}>
+            Maximum length
+            <input
+              type="number"
+              min={8}
+              max={20}
+              value={form.trackingMaxLength}
+              onChange={(event) => set("trackingMaxLength", event.target.value)}
+              className={opsField}
+            />
+            <span className={opsHint}>Total characters, prefix included (8–20).</span>
+          </label>
+        </div>
+        <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+          Next number looks like{" "}
+          <span className="font-semibold tracking-wide text-slate-900">{exampleNumber}</span>
         </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <label className="text-sm text-slate-600">
+      </OpsCard>
+
+      <OpsCard
+        title="Admin access & email"
+        icon={Settings2}
+        description="Sign-in details and the address used for notification emails."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={opsLabel}>
             Admin email
             <input
               type="email"
               required
               value={form.adminEmail}
               onChange={(event) => set("adminEmail", event.target.value)}
-              className={`${field} mt-1`}
+              className={opsField}
             />
           </label>
-          <label className="text-sm text-slate-600">
+          <label className={opsLabel}>
             New password
             <input
               type="password"
               value={form.newPassword}
               onChange={(event) => set("newPassword", event.target.value)}
               placeholder="Leave blank to keep current password"
-              className={`${field} mt-1`}
+              className={opsField}
             />
           </label>
-          <label className="text-sm text-slate-600">
+          <label className={opsLabel}>
             Notification from address
             <input
               value={form.emailFrom}
               onChange={(event) => set("emailFrom", event.target.value)}
               placeholder="Navora Logistics <updates@yourdomain.com>"
-              className={`${field} mt-1`}
+              className={opsField}
             />
           </label>
-          <label className="text-sm text-slate-600">
+          <label className={opsLabel}>
             Contact form inbox
             <input
               type="email"
               value={form.contactEmail}
               onChange={(event) => set("contactEmail", event.target.value)}
               placeholder="support@yourdomain.com"
-              className={`${field} mt-1`}
+              className={opsField}
             />
           </label>
         </div>
-      </div>
+      </OpsCard>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-          <MessageCircle className="h-5 w-5 text-blue-600" /> Live chat (Tawk.to)
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Turn the chat bubble on or off and connect your Tawk.to property.
-        </p>
-
-        <div className="mt-4 flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <OpsCard
+        title="Live chat (Tawk.to)"
+        icon={MessageCircle}
+        description="Turn the chat bubble on or off and connect your Tawk.to property."
+      >
+        <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
           <div>
             <div className="text-sm font-medium text-slate-900">Enable live chat</div>
             <p className="text-xs text-slate-500">
@@ -193,7 +233,7 @@ export function OpsSettingsTab({
               )
             }
             className={`relative mt-1 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-              form.tawkEnabled ? "bg-blue-600" : "bg-slate-300"
+              form.tawkEnabled ? "bg-slate-900" : "bg-slate-300"
             }`}
           >
             <span
@@ -208,23 +248,23 @@ export function OpsSettingsTab({
           {chatStatus.text}
         </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-sm text-slate-600">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className={opsLabel}>
             Tawk.to property ID
             <input
               value={form.tawkPropertyId}
               onChange={(event) => set("tawkPropertyId", event.target.value)}
               placeholder="e.g. 66f1a2b3c4d5e6f7a8b9c0d1"
-              className={`${field} mt-1`}
+              className={opsField}
             />
           </label>
-          <label className="text-sm text-slate-600">
+          <label className={opsLabel}>
             Tawk.to widget ID
             <input
               value={form.tawkWidgetId}
               onChange={(event) => set("tawkWidgetId", event.target.value)}
               placeholder="default"
-              className={`${field} mt-1`}
+              className={opsField}
             />
           </label>
         </div>
@@ -235,8 +275,8 @@ export function OpsSettingsTab({
           </p>
         )}
 
-        <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
+        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Where to find your IDs
           </p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-slate-600">
@@ -249,24 +289,20 @@ export function OpsSettingsTab({
             href="https://dashboard.tawk.to"
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 hover:text-blue-800"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-slate-900"
           >
             Open Tawk.to dashboard <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
-      </div>
+      </OpsCard>
 
-      <div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-        >
+      <div className="space-y-3">
+        <button type="submit" disabled={busy} className={opsPrimary}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Save settings
         </button>
-        {notice && <p className="mt-3 text-sm text-emerald-700">{notice}</p>}
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {notice && <OpsNotice tone="success">{notice}</OpsNotice>}
+        {error && <OpsNotice tone="error">{error}</OpsNotice>}
       </div>
     </form>
   );

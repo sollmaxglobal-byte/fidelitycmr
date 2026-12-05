@@ -8,6 +8,7 @@ import { OpsNewShipmentTab } from "@/components/shippy/ops/OpsNewShipmentTab";
 import { OpsPaymentsTab } from "@/components/shippy/ops/OpsPaymentsTab";
 import { OpsSettingsTab } from "@/components/shippy/ops/OpsSettingsTab";
 import { OpsShell, type OpsTabItem } from "@/components/shippy/ops/OpsShell";
+import { OpsPageHeader } from "@/components/shippy/ops/OpsUi";
 import { setCachedSiteName, useSiteName } from "@/hooks/useSiteName";
 
 export const Route = createFileRoute("/admin")({
@@ -118,13 +119,7 @@ function OpsConsolePage() {
       onTab={(id) => setTab(id as Tab)}
       onSignOut={signOut}
     >
-      <div className="mb-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-blue-600">
-          Admin panel
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">{activeTab.label}</h1>
-        <p className="mt-1 text-sm text-slate-600">{activeTab.description}</p>
-      </div>
+      <OpsPageHeader title={activeTab.label} description={activeTab.description} />
 
       {tab === "overview" && <OpsOverviewTab token={token} onExpired={signOut} />}
       {tab === "tracking" && <OpsNewShipmentTab token={token} onExpired={signOut} />}
