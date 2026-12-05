@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+// Default Tawk.to widget for this site. Admins can override it in Admin → Settings → Live chat.
+const DEFAULT_TAWK_PROPERTY_ID = "6b143b8ee2258aa1a4459c65";
+const DEFAULT_TAWK_WIDGET_ID = "default";
+
 /**
  * Loads the Tawk.to live chat widget site-wide.
  * Tawk.to is a professional live chat that natively supports file uploads
@@ -13,8 +17,8 @@ export function TawkLoader() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      let propertyId = "";
-      let widgetId = "default";
+      let propertyId = DEFAULT_TAWK_PROPERTY_ID;
+      let widgetId = DEFAULT_TAWK_WIDGET_ID;
       try {
         const { data } = await supabase
           .from("app_settings")
@@ -22,10 +26,10 @@ export function TawkLoader() {
           .eq("id", 1)
           .maybeSingle();
         const row = (data ?? {}) as { tawk_property_id?: string; tawk_widget_id?: string };
-        propertyId = (row.tawk_property_id ?? "").trim();
-        widgetId = (row.tawk_widget_id ?? "").trim() || "default";
+        propertyId = (row.tawk_property_id ?? "").trim() || DEFAULT_TAWK_PROPERTY_ID;
+        widgetId = (row.tawk_widget_id ?? "").trim() || DEFAULT_TAWK_WIDGET_ID;
       } catch {
-        return;
+        // settings unreachable (e.g. local preview) — use the default widget
       }
       if (cancelled || !propertyId) return;
       if (document.getElementById("tawk-livechat-script")) return;

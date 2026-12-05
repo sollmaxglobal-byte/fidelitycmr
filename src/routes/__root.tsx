@@ -12,6 +12,7 @@ import { ThemeProvider } from "@/hooks/useTheme";
 import { I18nProvider } from "@/hooks/useI18n";
 import { Toaster } from "@/components/ui/sonner";
 import { SitePreloader } from "@/components/SitePreloader";
+import { TawkLoader } from "@/components/TawkLoader";
 
 import appCss from "../styles.css?url";
 
@@ -143,6 +144,7 @@ function RootComponent() {
         <I18nProvider>
           <AuthProvider>
             <Outlet />
+            <TawkLoader />
             <Toaster richColors position="top-right" />
           </AuthProvider>
         </I18nProvider>
