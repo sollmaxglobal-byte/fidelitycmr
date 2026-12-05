@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShippyLayout } from "@/components/shippy/ShippyLayout";
 import { submitContactMessage } from "@/lib/shippy.functions";
+import { useSiteInfo } from "@/hooks/useSiteName";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -46,6 +47,7 @@ function ContactPage() {
     message?: string;
   }>({ status: "idle" });
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { contactEmail } = useSiteInfo();
 
   return (
     <ShippyLayout>
@@ -99,10 +101,10 @@ function ContactPage() {
               <h3 className="mb-2 text-xl font-semibold text-gray-900">Email Us</h3>
               <p className="mb-4 text-gray-600">Send us an email for any inquiry</p>
               <a
-                href="mailto:support@developerplug.com"
+                href={`mailto:${contactEmail}`}
                 className="text-lg font-medium text-primary-600 hover:underline"
               >
-                support@developerplug.com
+                {contactEmail}
               </a>
             </div>
             <div className="rounded-xl border border-gray-100 bg-white p-8 text-center shadow-lg transition-shadow hover:shadow-xl">

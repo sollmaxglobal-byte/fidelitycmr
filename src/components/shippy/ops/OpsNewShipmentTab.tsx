@@ -103,8 +103,9 @@ export function OpsNewShipmentTab({ token, onExpired }: { token: string; onExpir
             }
             setCreated(result.shipment.trackingNumber);
             setNotice(`Tracking ${result.shipment.trackingNumber} is now live.`);
+            // Leave the number blank instead of showing a fresh one: the field
+            // must never display a different number from the one just created.
             setForm({ ...initialForm, status: form.status, mode: form.mode });
-            generate(true);
           } catch (err) {
             const message = (err as Error).message;
             if (/unauthor/i.test(message)) onExpired();
@@ -345,7 +346,7 @@ export function OpsNewShipmentTab({ token, onExpired }: { token: string; onExpir
         </fieldset>
 
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
-          <button type="submit" disabled={busy} className={opsPrimary}>
+          <button type="submit" disabled={busy || generating} className={opsPrimary}>
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (

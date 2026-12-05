@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { NavoraLogo } from "./NavoraLogo";
-import { useSiteName } from "@/hooks/useSiteName";
+import { useSiteInfo } from "@/hooks/useSiteName";
 
 const serviceLinks = [
   { to: "/services", label: "Sea/Ocean Freight", icon: "fa-ship" },
@@ -58,7 +58,7 @@ export function ShippyHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   const [mobileServices, setMobileServices] = useState(false);
-  const siteName = useSiteName();
+  const { siteName, contactEmail } = useSiteInfo();
 
   return (
     <header className="relative z-50 bg-white shadow-lg">
@@ -80,10 +80,10 @@ export function ShippyHeader() {
               <div className="flex items-center space-x-2">
                 <i className="fas fa-envelope text-primary-200" />
                 <a
-                  href="mailto:support@developerplug.com"
+                  href={`mailto:${contactEmail}`}
                   className="transition-colors hover:text-primary-200"
                 >
-                  support@developerplug.com
+                  {contactEmail}
                 </a>
               </div>
             </div>

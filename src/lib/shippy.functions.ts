@@ -29,7 +29,7 @@ async function assertOpsToken(token: unknown) {
   }
 }
 
-export const getShipment = createServerFn({ method: "GET" })
+export const getShipment = createServerFn({ method: "POST" })
   .inputValidator((data: { number: string }) => ({ number: trackingNumber(data.number) }))
   .handler(async ({ data }) => {
     const { findShipment } = await import("@/lib/shipments.server");
@@ -89,7 +89,7 @@ export const submitContactMessage = createServerFn({ method: "POST" })
     const { adminCredentials } = await import("@/lib/shippy-settings.server");
     const { contactEmail } = await adminCredentials();
     const result = await deliverMail({
-      to: contactEmail || "support@developerplug.com",
+      to: contactEmail,
       subject: `Website enquiry: ${data.subject || "General enquiry"}`,
       html: `<p><strong>${escapeHtml(data.name)}</strong> (${escapeHtml(data.email)}${
         data.phone ? `, ${escapeHtml(data.phone)}` : ""
@@ -358,14 +358,14 @@ export const opsNextTrackingNumber = createServerFn({ method: "POST" })
   });
 
 /** Public brand + contact details, so the site follows the admin's settings. */
-export const getSiteInfo = createServerFn({ method: "GET" }).handler(async () => {
+export const getSiteInfo = createServerFn({ method: "POST" }).handler(async () => {
   const { readSettings } = await import("@/lib/shippy-settings.server");
   const settings = await readSettings();
   return { siteName: settings.siteName, contactEmail: settings.contactEmail };
 });
 
 /** Public list of ways to pay, shown on the tracking page invoice. */
-export const getPaymentMethods = createServerFn({ method: "GET" }).handler(async () => {
+export const getPaymentMethods = createServerFn({ method: "POST" }).handler(async () => {
   const { readSettings } = await import("@/lib/shippy-settings.server");
   const settings = await readSettings();
   return { methods: settings.paymentMethods.filter((method) => method.enabled) };
@@ -384,7 +384,7 @@ export const opsSavePayments = createServerFn({ method: "POST" })
     return { ok: true as const, methods: saved.paymentMethods };
   });
 
-export const getChatWidget = createServerFn({ method: "GET" }).handler(async () => {
+export const getChatWidget = createServerFn({ method: "POST" }).handler(async () => {
   const { readSettings } = await import("@/lib/shippy-settings.server");
   const settings = await readSettings();
   return {
