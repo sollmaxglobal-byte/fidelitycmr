@@ -54,6 +54,30 @@ function normalise(value: string) {
   return value.trim().toUpperCase();
 }
 
+/**
+ * Builds a tracking number the store has never used: the admin's prefix plus
+ * random digits, padded to the configured maximum length.
+ */
+export async function generateTrackingNumber(prefix: string, maxLength: number) {
+  const store = await load();
+  const cleanPrefix =
+    normalise(prefix)
+      .replace(/[^A-Z0-9-]/g, "")
+      .slice(0, 8) || "NAV-";
+  const total = Math.min(20, Math.max(cleanPrefix.length + 3, Math.round(maxLength) || 12));
+  const digits = total - cleanPrefix.length;
+
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    let suffix = "";
+    for (let i = 0; i < digits; i += 1) suffix += Math.floor(Math.random() * 10);
+    const candidate = `${cleanPrefix}${suffix}`;
+    const taken = store.shipments.some((s) => normalise(s.trackingNumber) === normalise(candidate));
+    if (!taken) return candidate;
+  }
+  // Every random draw collided: fall back to a timestamp suffix that still fits.
+  return `${cleanPrefix}${Date.now().toString().slice(-digits)}`;
+}
+
 export async function findShipment(trackingNumber: string) {
   const store = await load();
   const shipment = store.shipments.find(

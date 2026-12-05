@@ -19,6 +19,8 @@ export type PaymentMethod = {
 
 export type ShippySettings = {
   siteName: string;
+  trackingPrefix: string;
+  trackingMaxLength: number;
   adminEmail: string;
   adminPasswordHash: string;
   emailFrom: string;
@@ -42,9 +44,35 @@ export function hashPassword(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
+export const TRACKING_PREFIX_MAX = 8;
+export const TRACKING_LENGTH_MIN = 8;
+export const TRACKING_LENGTH_MAX = 20;
+export const DEFAULT_TRACKING_PREFIX = "NAV-";
+export const DEFAULT_TRACKING_LENGTH = 12;
+
+/** Prefix is uppercase letters, digits and dashes; falls back to the default. */
+export function normaliseTrackingPrefix(value: unknown) {
+  const prefix = String(value ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, "")
+    .slice(0, TRACKING_PREFIX_MAX);
+  return prefix || DEFAULT_TRACKING_PREFIX;
+}
+
+/** Total tracking-number length, never shorter than the prefix plus 3 characters. */
+export function normaliseTrackingLength(value: unknown, prefix: string) {
+  const min = Math.min(TRACKING_LENGTH_MAX, prefix.length + 3);
+  const length = Math.round(Number(value));
+  if (!Number.isFinite(length)) return Math.max(min, DEFAULT_TRACKING_LENGTH);
+  return Math.min(TRACKING_LENGTH_MAX, Math.max(min, length));
+}
+
 function defaults(): ShippySettings {
   return {
     siteName: DEFAULT_SITE_NAME,
+    trackingPrefix: DEFAULT_TRACKING_PREFIX,
+    trackingMaxLength: DEFAULT_TRACKING_LENGTH,
     adminEmail: DEFAULT_ADMIN_EMAIL,
     adminPasswordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
     emailFrom: "Navora Logistics <onboarding@resend.dev>",
@@ -68,9 +96,16 @@ export function normalisePaymentMethods(input: unknown): PaymentMethod[] {
     .map((raw, index) => {
       const item = (raw ?? {}) as Partial<PaymentMethod>;
       return {
-        id: String(item.id ?? "").trim().slice(0, 40) || `method-${index + 1}`,
-        name: String(item.name ?? "").trim().slice(0, 40),
-        details: String(item.details ?? "").trim().slice(0, 300),
+        id:
+          String(item.id ?? "")
+            .trim()
+            .slice(0, 40) || `method-${index + 1}`,
+        name: String(item.name ?? "")
+          .trim()
+          .slice(0, 40),
+        details: String(item.details ?? "")
+          .trim()
+          .slice(0, 300),
         enabled: item.enabled !== false,
       };
     })
