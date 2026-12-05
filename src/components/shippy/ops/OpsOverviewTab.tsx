@@ -10,13 +10,7 @@ type Overview = Awaited<ReturnType<typeof opsOverview>>;
 const field =
   "w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
 
-export function OpsOverviewTab({
-  token,
-  onExpired,
-}: {
-  token: string;
-  onExpired: () => void;
-}) {
+export function OpsOverviewTab({ token, onExpired }: { token: string; onExpired: () => void }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [selected, setSelected] = useState("");
   const [update, setUpdate] = useState({ status: "On The Way", location: "", comment: "" });
@@ -163,11 +157,14 @@ export function OpsOverviewTab({
             <label className="text-sm text-slate-600">
               Location
               <input
-                placeholder="e.g. New York, USA"
+                placeholder="e.g. Accra, Ghana"
                 value={update.location}
                 onChange={(event) => setUpdate({ ...update, location: event.target.value })}
                 className={`${field} mt-1`}
               />
+              <span className="mt-1 block text-xs text-slate-500">
+                Type any city and country — the live map moves to the location you enter.
+              </span>
             </label>
             <label className="text-sm text-slate-600 sm:col-span-2">
               Comment

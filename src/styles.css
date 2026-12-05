@@ -552,4 +552,21 @@ html.app-standalone [contenteditable="true"] {
     inset: 0 auto auto 0;
     width: 100%;
   }
+
+  /* "Print invoice" prints the invoice document only. */
+  body.print-invoice-only .shipment-print,
+  body.print-invoice-only .shipment-print * {
+    visibility: hidden !important;
+  }
+  body.print-invoice-only #invoice,
+  body.print-invoice-only #invoice * {
+    visibility: visible !important;
+  }
+  body.print-invoice-only #invoice {
+    position: absolute !important;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
 }

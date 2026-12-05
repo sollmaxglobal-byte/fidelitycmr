@@ -99,9 +99,8 @@ export const opsLogin = createServerFn({ method: "POST" })
     password: String(data.password ?? "").slice(0, 120),
   }))
   .handler(async ({ data }) => {
-    const { adminCredentials, hashPassword, opsToken } = await import(
-      "@/lib/shippy-settings.server"
-    );
+    const { adminCredentials, hashPassword, opsToken } =
+      await import("@/lib/shippy-settings.server");
     const creds = await adminCredentials();
     if (data.email !== creds.email || hashPassword(data.password) !== creds.passwordHash) {
       return { ok: false as const, message: "Incorrect email or password." };
@@ -180,9 +179,11 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
       recipientEmail: string;
       comment: string;
     }) => {
-      const origin = hubByLabel.get(text(data.originLabel, 80));
-      const destination = hubByLabel.get(text(data.destinationLabel, 80));
-      if (!origin || !destination) throw new Error("Choose a valid origin and destination hub.");
+      const originLabel = text(data.originLabel, 80);
+      const destinationLabel = text(data.destinationLabel, 80);
+      if (originLabel.length < 2 || destinationLabel.length < 2) {
+        throw new Error("Enter the origin and destination locations.");
+      }
       const number = trackingNumber(data.number);
       if (number.length < 4) throw new Error("Enter a tracking number.");
       if (!SHIPMENT_STATUSES.includes(data.status as ShipmentStatus)) {
@@ -196,8 +197,8 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
         trackingNumber: number,
         status: data.status as ShipmentStatus,
         mode: text(data.mode, 40) || "Air Freight",
-        origin,
-        destination,
+        originLabel,
+        destinationLabel,
         weightKg: Number.isFinite(Number(data.weightKg)) ? Math.max(0, Number(data.weightKg)) : 0,
         pieces: Number.isFinite(Number(data.pieces)) ? Math.max(1, Number(data.pieces)) : 1,
         dimensions: text(data.dimensions, 60),
@@ -213,9 +214,26 @@ export const opsCreateShipment = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     await assertOpsToken(data.token);
+    // The admin console has no built-in hub list: staff type any origin and
+    // destination worldwide and we resolve them to map coordinates.
+    const { geocodePlace } = await import("@/lib/geocode.server");
+    const origin = hubByLabel.get(data.originLabel) ?? (await geocodePlace(data.originLabel));
+    if (!origin) {
+      throw new Error(`Could not find "${data.originLabel}" on the map. Try "City, Country".`);
+    }
+    const destination =
+      hubByLabel.get(data.destinationLabel) ?? (await geocodePlace(data.destinationLabel));
+    if (!destination) {
+      throw new Error(`Could not find "${data.destinationLabel}" on the map. Try "City, Country".`);
+    }
     const { createShipment } = await import("@/lib/shipments.server");
-    const { token: _token, ...input } = data;
-    return createShipment(input);
+    const {
+      token: _token,
+      originLabel: _originLabel,
+      destinationLabel: _destinationLabel,
+      ...input
+    } = data;
+    return createShipment({ ...input, origin, destination });
   });
 
 export const opsSettings = createServerFn({ method: "POST" })
