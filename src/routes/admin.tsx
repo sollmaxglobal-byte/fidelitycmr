@@ -10,7 +10,7 @@ import { OpsSettingsTab } from "@/components/shippy/ops/OpsSettingsTab";
 import { OpsShell, type OpsTabItem } from "@/components/shippy/ops/OpsShell";
 import { setCachedSiteName, useSiteName } from "@/hooks/useSiteName";
 
-export const Route = createFileRoute("/ops-console-9x4k")({
+export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [{ title: "Operations Console" }, { name: "robots", content: "noindex" }],
   }),
