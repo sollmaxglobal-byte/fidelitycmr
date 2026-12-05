@@ -5,7 +5,11 @@ import { opsLogin } from "@/lib/shippy.functions";
 const field =
   "w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
 
-export function OpsLoginCard({ onSignedIn }: { onSignedIn: (token: string) => void }) {
+export function OpsLoginCard({
+  onSignedIn,
+}: {
+  onSignedIn: (token: string, email: string) => void;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -33,7 +37,7 @@ export function OpsLoginCard({ onSignedIn }: { onSignedIn: (token: string) => vo
                 setError(result.message);
                 return;
               }
-              onSignedIn(result.token);
+              onSignedIn(result.token, email.trim().toLowerCase());
             } catch (err) {
               setError((err as Error).message || "Could not sign in.");
             } finally {

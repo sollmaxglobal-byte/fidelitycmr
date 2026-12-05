@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminPanelRouteImport } from './routes/admin-panel'
 import { Route as AdminloginRouteImport } from './routes/adminlogin'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -22,6 +21,7 @@ import { Route as DepositProofRouteImport } from './routes/deposit-proof'
 import { Route as DiplomaticRouteImport } from './routes/diplomatic'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OpsConsole9x4kRouteImport } from './routes/ops-console-9x4k'
 import { Route as PlansRouteImport } from './routes/plans'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -65,11 +65,6 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminPanelRoute = AdminPanelRouteImport.update({
@@ -120,6 +115,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpsConsole9x4kRoute = OpsConsole9x4kRouteImport.update({
+  id: '/ops-console-9x4k',
+  path: '/ops-console-9x4k',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlansRoute = PlansRouteImport.update({
@@ -297,7 +297,6 @@ const DashboardReceiptKindIdRoute = DashboardReceiptKindIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
   '/admin-panel': typeof AdminPanelRouteWithChildren
   '/adminlogin': typeof AdminloginRoute
   '/auth': typeof AuthRoute
@@ -308,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/diplomatic': typeof DiplomaticRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/ops-console-9x4k': typeof OpsConsole9x4kRoute
   '/plans': typeof PlansRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -346,7 +346,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
   '/adminlogin': typeof AdminloginRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
@@ -355,6 +354,7 @@ export interface FileRoutesByTo {
   '/diplomatic': typeof DiplomaticRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/ops-console-9x4k': typeof OpsConsole9x4kRoute
   '/plans': typeof PlansRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -394,7 +394,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
   '/admin-panel': typeof AdminPanelRouteWithChildren
   '/adminlogin': typeof AdminloginRoute
   '/auth': typeof AuthRoute
@@ -405,6 +404,7 @@ export interface FileRoutesById {
   '/diplomatic': typeof DiplomaticRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/ops-console-9x4k': typeof OpsConsole9x4kRoute
   '/plans': typeof PlansRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -445,7 +445,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
-    | '/admin'
     | '/admin-panel'
     | '/adminlogin'
     | '/auth'
@@ -456,6 +455,7 @@ export interface FileRouteTypes {
     | '/diplomatic'
     | '/forgot-password'
     | '/login'
+    | '/ops-console-9x4k'
     | '/plans'
     | '/register'
     | '/reset-password'
@@ -494,7 +494,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
-    | '/admin'
     | '/adminlogin'
     | '/auth'
     | '/contact'
@@ -503,6 +502,7 @@ export interface FileRouteTypes {
     | '/diplomatic'
     | '/forgot-password'
     | '/login'
+    | '/ops-console-9x4k'
     | '/plans'
     | '/register'
     | '/reset-password'
@@ -541,7 +541,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
-    | '/admin'
     | '/admin-panel'
     | '/adminlogin'
     | '/auth'
@@ -552,6 +551,7 @@ export interface FileRouteTypes {
     | '/diplomatic'
     | '/forgot-password'
     | '/login'
+    | '/ops-console-9x4k'
     | '/plans'
     | '/register'
     | '/reset-password'
@@ -591,7 +591,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
-  AdminRoute: typeof AdminRoute
   AdminPanelRoute: typeof AdminPanelRouteWithChildren
   AdminloginRoute: typeof AdminloginRoute
   AuthRoute: typeof AuthRoute
@@ -602,6 +601,7 @@ export interface RootRouteChildren {
   DiplomaticRoute: typeof DiplomaticRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
+  OpsConsole9x4kRoute: typeof OpsConsole9x4kRoute
   PlansRoute: typeof PlansRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -633,13 +633,6 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin-panel': {
@@ -710,6 +703,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ops-console-9x4k': {
+      id: '/ops-console-9x4k'
+      path: '/ops-console-9x4k'
+      fullPath: '/ops-console-9x4k'
+      preLoaderRoute: typeof OpsConsole9x4kRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plans': {
@@ -1014,7 +1014,6 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
-  AdminRoute: AdminRoute,
   AdminPanelRoute: AdminPanelRouteWithChildren,
   AdminloginRoute: AdminloginRoute,
   AuthRoute: AuthRoute,
@@ -1025,6 +1024,7 @@ const rootRouteChildren: RootRouteChildren = {
   DiplomaticRoute: DiplomaticRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
+  OpsConsole9x4kRoute: OpsConsole9x4kRoute,
   PlansRoute: PlansRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,

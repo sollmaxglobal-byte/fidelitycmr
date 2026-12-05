@@ -4,6 +4,7 @@ import type { Shipment } from "@/data/shipments";
 import type { PaymentMethod } from "@/lib/shippy-settings.server";
 import { buildInvoice } from "@/lib/invoice";
 import { formatDate, formatMoney, formatStamp } from "@/lib/shippy-format";
+import { useSiteName } from "@/hooks/useSiteName";
 
 const PAYMENT_STATUS: Record<string, { label: string; className: string }> = {
   due: { label: "Payment due", className: "bg-amber-100 text-amber-700" },
@@ -25,6 +26,7 @@ export function ShipmentInvoice({
   syncedAt: number;
   methods?: PaymentMethod[];
 }) {
+  const siteName = useSiteName();
   const invoice = buildInvoice(shipment);
   const paymentStatus = PAYMENT_STATUS[invoice.status];
 
@@ -43,7 +45,7 @@ export function ShipmentInvoice({
         <div className="flex items-center gap-3">
           <NavoraMark variant="light" className="h-10 w-10" />
           <div>
-            <p className="text-lg font-bold leading-tight">Navora Logistics</p>
+            <p className="text-lg font-bold leading-tight">{siteName}</p>
             <p className="text-xs text-slate-300">
               Global freight, courier &amp; customs clearance
             </p>

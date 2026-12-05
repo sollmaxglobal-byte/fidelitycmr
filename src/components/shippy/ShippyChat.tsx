@@ -13,7 +13,7 @@ export function ShippyChat() {
     let cancelled = false;
 
     // Live chat belongs on the public site only, never inside the admin console.
-    if (window.location.pathname.startsWith("/admin")) return;
+    if (window.location.pathname.startsWith("/ops-console")) return;
 
     (async () => {
       let enabled = false;

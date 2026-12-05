@@ -18,6 +18,7 @@ export type PaymentMethod = {
 };
 
 export type ShippySettings = {
+  siteName: string;
   adminEmail: string;
   adminPasswordHash: string;
   emailFrom: string;
@@ -33,8 +34,9 @@ export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash">;
 const DATA_DIR = path.join(process.cwd(), ".data");
 const FILE = path.join(DATA_DIR, "settings.json");
 
-export const DEFAULT_ADMIN_EMAIL = "sollmaxglobal@gmail.com";
-export const DEFAULT_ADMIN_PASSWORD = "Camweb237";
+export const DEFAULT_SITE_NAME = "Navora Logistics";
+export const DEFAULT_ADMIN_EMAIL = "navoralogisticsltd@gmail.com";
+export const DEFAULT_ADMIN_PASSWORD = "Navora-Ops#7Kq9";
 
 export function hashPassword(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -42,6 +44,7 @@ export function hashPassword(value: string) {
 
 function defaults(): ShippySettings {
   return {
+    siteName: DEFAULT_SITE_NAME,
     adminEmail: DEFAULT_ADMIN_EMAIL,
     adminPasswordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
     emailFrom: "Navora Logistics <onboarding@resend.dev>",

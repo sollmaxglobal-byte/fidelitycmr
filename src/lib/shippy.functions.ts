@@ -268,6 +268,7 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
   .inputValidator(
     (data: {
       token: string;
+      siteName: string;
       adminEmail: string;
       emailFrom: string;
       contactEmail: string;
@@ -276,6 +277,8 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkWidgetId: string;
       newPassword: string;
     }) => {
+      const siteName = text(data.siteName, 60);
+      if (siteName.length < 2) throw new Error("Enter the website name.");
       const adminEmail = text(data.adminEmail, 120).toLowerCase();
       if (!EMAIL_RE.test(adminEmail)) throw new Error("Enter a valid admin email address.");
       const contactEmail = text(data.contactEmail, 120).toLowerCase();
@@ -288,6 +291,7 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       }
       return {
         token: text(data.token, 200),
+        siteName,
         adminEmail,
         emailFrom: text(data.emailFrom, 160),
         contactEmail,
@@ -301,7 +305,8 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await assertOpsToken(data.token);
     const { hashPassword, opsToken, saveSettings } = await import("@/lib/shippy-settings.server");
-    await saveSettings({
+    const saved = await saveSettings({
+      siteName: data.siteName,
       adminEmail: data.adminEmail,
       emailFrom: data.emailFrom,
       contactEmail: data.contactEmail,
@@ -310,8 +315,15 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkWidgetId: data.tawkWidgetId,
       ...(data.newPassword ? { adminPasswordHash: hashPassword(data.newPassword) } : {}),
     });
-    return { ok: true as const, token: await opsToken() };
+    return { ok: true as const, token: await opsToken(), siteName: saved.siteName };
   });
+
+/** Public brand + contact details, so the site follows the admin's settings. */
+export const getSiteInfo = createServerFn({ method: "GET" }).handler(async () => {
+  const { readSettings } = await import("@/lib/shippy-settings.server");
+  const settings = await readSettings();
+  return { siteName: settings.siteName, contactEmail: settings.contactEmail };
+});
 
 /** Public list of ways to pay, shown on the tracking page invoice. */
 export const getPaymentMethods = createServerFn({ method: "GET" }).handler(async () => {

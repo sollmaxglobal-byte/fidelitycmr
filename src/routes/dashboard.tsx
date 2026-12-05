@@ -110,7 +110,7 @@ function DashboardLayout() {
             <LanguageToggle />
             <ThemeToggle />
             {isAdmin && (
-              <Button size="sm" variant="ghost" onClick={() => nav({ to: "/admin" })}>
+              <Button size="sm" variant="ghost" onClick={() => nav({ to: "/admin-panel" })}>
                 {t("nav.admin")}
               </Button>
             )}
