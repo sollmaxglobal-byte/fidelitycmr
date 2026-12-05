@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { LayoutDashboard, PackagePlus, Settings2, Wallet } from "lucide-react";
+import { ClipboardList, LayoutDashboard, PackagePlus, Settings2, Wallet } from "lucide-react";
 import { NavoraLogo } from "@/components/shippy/NavoraLogo";
 import { OpsLoginCard } from "@/components/shippy/ops/OpsLoginCard";
 import { OpsOverviewTab } from "@/components/shippy/ops/OpsOverviewTab";
 import { OpsNewShipmentTab } from "@/components/shippy/ops/OpsNewShipmentTab";
 import { OpsPaymentsTab } from "@/components/shippy/ops/OpsPaymentsTab";
+import { OpsTrackingListTab } from "@/components/shippy/ops/OpsTrackingListTab";
 import { OpsSettingsTab } from "@/components/shippy/ops/OpsSettingsTab";
 import { OpsShell, type OpsTabItem } from "@/components/shippy/ops/OpsShell";
 import { OpsPageHeader } from "@/components/shippy/ops/OpsUi";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/admin")({
 const TOKEN_KEY = "shippy_ops_token";
 const EMAIL_KEY = "shippy_ops_email";
 
-type Tab = "overview" | "tracking" | "payments" | "settings";
+type Tab = "overview" | "tracking" | "list" | "payments" | "settings";
 
 const TABS: (OpsTabItem & { description: string })[] = [
   {
@@ -35,6 +36,12 @@ const TABS: (OpsTabItem & { description: string })[] = [
     label: "Add tracking",
     icon: PackagePlus,
     description: "Register a shipment and publish its first update.",
+  },
+  {
+    id: "list",
+    label: "Tracking list",
+    icon: ClipboardList,
+    description: "Every tracking number created in the console.",
   },
   {
     id: "payments",
@@ -121,8 +128,15 @@ function OpsConsolePage() {
     >
       <OpsPageHeader title={activeTab.label} description={activeTab.description} />
 
-      {tab === "overview" && <OpsOverviewTab token={token} onExpired={signOut} />}
+      {tab === "overview" && (
+        <OpsOverviewTab
+          token={token}
+          onExpired={signOut}
+          onOpenTrackingList={() => setTab("list")}
+        />
+      )}
       {tab === "tracking" && <OpsNewShipmentTab token={token} onExpired={signOut} />}
+      {tab === "list" && <OpsTrackingListTab token={token} onExpired={signOut} />}
       {tab === "payments" && <OpsPaymentsTab token={token} onExpired={signOut} />}
       {tab === "settings" && (
         <OpsSettingsTab
