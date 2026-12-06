@@ -60,11 +60,16 @@ function mailId() {
  */
 async function notifyReceiver(
   shipment: Shipment,
-  mail: { subject: string; html: string },
+  mail: { subject: string; html: string; text: string },
 ): Promise<OutboxItem[]> {
   const email = shipment.recipient.email?.trim().toLowerCase();
   if (!email) return [];
-  const result = await deliverMail({ to: email, subject: mail.subject, html: mail.html });
+  const result = await deliverMail({
+    to: email,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+  });
   return [
     {
       id: mailId(),
@@ -259,8 +264,13 @@ async function addSubscriberNow(trackingNumber: string, email: string) {
       );
   const exists = list.some((s) => s.email === email);
 
-  const mail = confirmationEmail(shipment);
-  const result = await deliverMail({ to: email, subject: mail.subject, html: mail.html });
+  const mail = await confirmationEmail(shipment);
+  const result = await deliverMail({
+    to: email,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+  });
   const outboxItem: OutboxItem = {
     id: mailId(),
     to: email,
@@ -389,7 +399,7 @@ async function createShipmentNow(input: CreateShipmentInput) {
     } catch {
       return { ok: false as const, message: "The shipment could not be saved. Please try again." };
     }
-    const notifications = await notifyReceiver(shipment, createdEmail(shipment));
+    const notifications = await notifyReceiver(shipment, await createdEmail(shipment));
     if (notifications.length) {
       try {
         const outbox = await storageOutbox();
@@ -412,7 +422,7 @@ async function createShipmentNow(input: CreateShipmentInput) {
   if (!(await persist(store))) {
     return { ok: false as const, message: "The shipment could not be saved. Please try again." };
   }
-  const notifications = await notifyReceiver(shipment, createdEmail(shipment));
+  const notifications = await notifyReceiver(shipment, await createdEmail(shipment));
   if (notifications.length) {
     store.outbox = [...notifications, ...store.outbox].slice(0, 40);
     await persist(store);
@@ -467,7 +477,7 @@ async function addTrackingUpdateNow(input: AddTrackingUpdateInput) {
     shipment.feeNote = input.feeNote ?? "";
   }
 
-  const mail = updateEmail(shipment, event);
+  const mail = await updateEmail(shipment, event);
   const key = recordKey(shipment.trackingNumber);
   const subscribers = useStorage ? await storageSubscribers() : null;
   const subscriberList = useStorage
@@ -492,6 +502,7 @@ async function addTrackingUpdateNow(input: AddTrackingUpdateInput) {
       to: email,
       subject: mail.subject,
       html: mail.html,
+      text: mail.text,
     });
     newOutbox.push({
       id: mailId(),

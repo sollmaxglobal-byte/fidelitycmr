@@ -312,7 +312,7 @@ export function OpsOverviewTab({
                         : "bg-amber-50 text-amber-700"
                   }`}
                 >
-                  {mail.status === "queued" ? "queued (no provider key)" : mail.status}
+                  {mail.status === "queued" ? "queued (SMTP not configured)" : mail.status}
                 </span>
               </li>
             ))}

@@ -4,18 +4,20 @@ import {
   Globe2,
   Hash,
   Loader2,
+  Mail,
   MessageCircle,
   Phone,
   Plus,
   Save,
+  Send,
   Settings2,
   Trash2,
 } from "lucide-react";
-import { opsSaveSettings, opsSettings } from "@/lib/shippy.functions";
+import { opsSaveSettings, opsSendTestEmail, opsSettings } from "@/lib/shippy.functions";
 import { OpsCard, OpsNotice, opsField, opsHint, opsLabel, opsPrimary, opsSecondary } from "./OpsUi";
 
 type Settings = Awaited<ReturnType<typeof opsSettings>>;
-type FormState = Settings & { newPassword: string };
+type FormState = Settings & { newPassword: string; smtpPassword: string };
 
 export function OpsSettingsTab({
   token,
@@ -32,13 +34,21 @@ export function OpsSettingsTab({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [testTo, setTestTo] = useState("");
+  const [testBusy, setTestBusy] = useState(false);
+  const [testResult, setTestResult] = useState<{ tone: "success" | "error"; text: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const data = await opsSettings({ data: { token } });
-        if (!cancelled) setForm({ ...data, newPassword: "" });
+        if (!cancelled) {
+          setForm({ ...data, newPassword: "", smtpPassword: "" });
+          setTestTo(data.adminEmail);
+        }
       } catch {
         onExpired();
       }
@@ -90,6 +100,33 @@ export function OpsSettingsTab({
         : current,
     );
 
+  const sendTest = async () => {
+    setTestResult(null);
+    setTestBusy(true);
+    try {
+      const result = await opsSendTestEmail({ data: { token, to: testTo } });
+      if (result.ok) {
+        setTestResult({ tone: "success", text: `Test email sent to ${testTo}.` });
+      } else if (result.status === "queued") {
+        setTestResult({
+          tone: "error",
+          text: "No SMTP server saved yet — fill in the fields above, save, then try again.",
+        });
+      } else {
+        setTestResult({
+          tone: "error",
+          text: `Could not send: ${result.error ?? "unknown error"}`,
+        });
+      }
+    } catch (err) {
+      const message = (err as Error).message;
+      if (/unauthor/i.test(message)) onExpired();
+      setTestResult({ tone: "error", text: message });
+    } finally {
+      setTestBusy(false);
+    }
+  };
+
   const propertyId = form.tawkPropertyId.trim();
   const widgetId = form.tawkWidgetId.trim() || "default";
   const chatStatus = !form.tawkEnabled
@@ -134,6 +171,11 @@ export function OpsSettingsTab({
               tawkPropertyId: form.tawkPropertyId,
               tawkWidgetId: form.tawkWidgetId,
               supportPhones: form.supportPhones,
+              smtpHost: form.smtpHost,
+              smtpPort: form.smtpPort,
+              smtpSecure: form.smtpSecure,
+              smtpUser: form.smtpUser,
+              smtpPassword: form.smtpPassword,
               newPassword: form.newPassword,
             },
           });
@@ -142,6 +184,8 @@ export function OpsSettingsTab({
           setForm({
             ...form,
             newPassword: "",
+            smtpPassword: "",
+            smtpPasswordSet: result.smtpPasswordSet,
             siteName: result.siteName,
             trackingPrefix: result.trackingPrefix,
             trackingMaxLength: result.trackingMaxLength,
@@ -211,9 +255,9 @@ export function OpsSettingsTab({
       </OpsCard>
 
       <OpsCard
-        title="Admin access & email"
+        title="Admin access & contact"
         icon={Settings2}
-        description="Sign-in details and the address used for notification emails."
+        description="Console sign-in details and the inbox that receives contact messages."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={opsLabel}>
@@ -237,15 +281,6 @@ export function OpsSettingsTab({
             />
           </label>
           <label className={opsLabel}>
-            Notification from address
-            <input
-              value={form.emailFrom}
-              onChange={(event) => set("emailFrom", event.target.value)}
-              placeholder="Navora Logistics <updates@yourdomain.com>"
-              className={opsField}
-            />
-          </label>
-          <label className={opsLabel}>
             Contact form inbox
             <input
               type="email"
@@ -255,6 +290,116 @@ export function OpsSettingsTab({
               className={opsField}
             />
           </label>
+        </div>
+      </OpsCard>
+
+      <OpsCard
+        title="Email delivery (SMTP)"
+        icon={Mail}
+        description="Tracking emails are sent through your own mail server. Customers get a professional email when a shipment is registered, on every tracking update, and when they subscribe."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={opsLabel}>
+            SMTP host
+            <input
+              value={form.smtpHost}
+              onChange={(event) => set("smtpHost", event.target.value)}
+              placeholder="smtp.yourdomain.com"
+              className={opsField}
+            />
+          </label>
+          <label className={opsLabel}>
+            Port
+            <input
+              type="number"
+              min={1}
+              max={65535}
+              value={form.smtpPort}
+              onChange={(event) => set("smtpPort", event.target.value)}
+              className={opsField}
+            />
+            <span className={opsHint}>587 with STARTTLS, or 465 for TLS from the start.</span>
+          </label>
+          <label className={opsLabel}>
+            Username
+            <input
+              value={form.smtpUser}
+              onChange={(event) => set("smtpUser", event.target.value)}
+              placeholder="updates@yourdomain.com"
+              autoComplete="off"
+              className={opsField}
+            />
+          </label>
+          <label className={opsLabel}>
+            Password
+            <input
+              type="password"
+              value={form.smtpPassword}
+              onChange={(event) => set("smtpPassword", event.target.value)}
+              placeholder={
+                form.smtpPasswordSet ? "Saved — leave blank to keep it" : "SMTP password"
+              }
+              className={opsField}
+            />
+          </label>
+          <label className={opsLabel}>
+            Notification from email
+            <input
+              value={form.emailFrom}
+              onChange={(event) => set("emailFrom", event.target.value)}
+              placeholder="Navora Logistics <updates@yourdomain.com>"
+              className={opsField}
+            />
+            <span className={opsHint}>
+              The sender customers see. Most mail servers require this address to belong to the
+              account above.
+            </span>
+          </label>
+          <label className={opsLabel}>
+            Security
+            <span className="mt-1.5 flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={form.smtpSecure}
+                onChange={(event) =>
+                  setForm((current) =>
+                    current ? { ...current, smtpSecure: event.target.checked } : current,
+                  )
+                }
+                className="h-4 w-4 rounded border-slate-300"
+              />
+              TLS from the start (usually port 465)
+            </span>
+          </label>
+        </div>
+        <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <p className="text-sm font-medium text-slate-900">Send a test email</p>
+          <p className={opsHint}>Save your SMTP settings first, then check that delivery works.</p>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <label className={`${opsLabel} min-w-[220px] flex-1`}>
+              Send to
+              <input
+                type="email"
+                value={testTo}
+                onChange={(event) => setTestTo(event.target.value)}
+                placeholder="you@yourdomain.com"
+                className={opsField}
+              />
+            </label>
+            <button type="button" onClick={sendTest} disabled={testBusy} className={opsSecondary}>
+              {testBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+              Send test email
+            </button>
+          </div>
+          {testResult && (
+            <div className="mt-3">
+              <OpsNotice tone={testResult.tone}>{testResult.text}</OpsNotice>
+            </div>
+          )}
         </div>
       </OpsCard>
 

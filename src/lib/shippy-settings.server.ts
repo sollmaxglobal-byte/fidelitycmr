@@ -33,6 +33,12 @@ export type ShippySettings = {
   adminPasswordHash: string;
   emailFrom: string;
   contactEmail: string;
+  /** SMTP server the console sends tracking emails through. */
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+  smtpPassword: string;
   tawkEnabled: boolean;
   tawkPropertyId: string;
   tawkWidgetId: string;
@@ -40,7 +46,10 @@ export type ShippySettings = {
   supportPhones: SupportPhone[];
 };
 
-export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash">;
+/** Console payload: the SMTP password never leaves the server. */
+export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash" | "smtpPassword"> & {
+  smtpPasswordSet: boolean;
+};
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const FILE = path.join(DATA_DIR, "settings.json");
@@ -91,6 +100,11 @@ function defaults(): ShippySettings {
     adminPasswordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
     emailFrom: "Navora Logistics <onboarding@resend.dev>",
     contactEmail: DEFAULT_ADMIN_EMAIL,
+    smtpHost: "",
+    smtpPort: 587,
+    smtpSecure: false,
+    smtpUser: "",
+    smtpPassword: "",
     tawkEnabled: true,
     tawkPropertyId: "",
     tawkWidgetId: "",
@@ -250,8 +264,8 @@ export async function saveSettings(patch: Partial<ShippySettings>): Promise<Ship
 }
 
 export async function publicSettings(): Promise<PublicOpsSettings> {
-  const { adminPasswordHash: _hash, ...rest } = await readSettings();
-  return rest;
+  const { adminPasswordHash: _hash, smtpPassword, ...rest } = await readSettings();
+  return { ...rest, smtpPasswordSet: Boolean(smtpPassword) };
 }
 
 /** Effective credentials — environment values override the stored defaults. */
@@ -264,6 +278,29 @@ export async function adminCredentials() {
       : s.adminPasswordHash,
     emailFrom: process.env.SHIPPY_EMAIL_FROM || s.emailFrom,
     contactEmail: process.env.SHIPPY_CONTACT_EMAIL || s.contactEmail,
+  };
+}
+
+/**
+ * Effective SMTP settings for the mailer. Environment values (SMTP_HOST,
+ * SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD) override what the admin
+ * saved, so a host can supply a real server without touching the console.
+ */
+export async function smtpConfig() {
+  const s = await readSettings();
+  const host = (process.env.SMTP_HOST || s.smtpHost || "").trim();
+  const port = Number(process.env.SMTP_PORT || s.smtpPort) || 587;
+  const secure =
+    process.env.SMTP_SECURE !== undefined
+      ? process.env.SMTP_SECURE === "true"
+      : Boolean(s.smtpSecure);
+  return {
+    host,
+    port,
+    secure,
+    user: (process.env.SMTP_USER || s.smtpUser || "").trim(),
+    password: process.env.SMTP_PASSWORD || s.smtpPassword || "",
+    configured: Boolean(host),
   };
 }
 
