@@ -285,6 +285,11 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkPropertyId: string;
       tawkWidgetId: string;
       supportPhones: { id?: string; label?: string; number?: string }[];
+      smtpHost: string;
+      smtpPort: number | string;
+      smtpSecure: boolean;
+      smtpUser: string;
+      smtpPassword: string;
       newPassword: string;
     }) => {
       const siteName = text(data.siteName, 60);
@@ -311,6 +316,11 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
         tawkPropertyId: text(data.tawkPropertyId, 60),
         tawkWidgetId: text(data.tawkWidgetId, 60),
         supportPhones: Array.isArray(data.supportPhones) ? data.supportPhones : [],
+        smtpHost: text(data.smtpHost, 120),
+        smtpPort: Math.min(65535, Math.max(1, Math.round(Number(data.smtpPort) || 587))),
+        smtpSecure: data.smtpSecure === true,
+        smtpUser: text(data.smtpUser, 120),
+        smtpPassword: String(data.smtpPassword ?? "").slice(0, 200),
         newPassword,
       };
     },
@@ -337,6 +347,11 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkPropertyId: data.tawkPropertyId,
       tawkWidgetId: data.tawkWidgetId,
       supportPhones: normaliseSupportPhones(data.supportPhones),
+      smtpHost: data.smtpHost,
+      smtpPort: data.smtpPort,
+      smtpSecure: data.smtpSecure,
+      smtpUser: data.smtpUser,
+      ...(data.smtpPassword ? { smtpPassword: data.smtpPassword } : {}),
       ...(data.newPassword ? { adminPasswordHash: hashPassword(data.newPassword) } : {}),
     });
     return {
@@ -346,7 +361,28 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       trackingPrefix: saved.trackingPrefix,
       trackingMaxLength: saved.trackingMaxLength,
       supportPhones: saved.supportPhones,
+      smtpPasswordSet: Boolean(saved.smtpPassword),
     };
+  });
+
+/** Sends a test email through the SMTP server saved in the console. */
+export const opsSendTestEmail = createServerFn({ method: "POST" })
+  .inputValidator((data: { token: string; to: string }) => {
+    const to = text(data.to, 120).toLowerCase();
+    if (!EMAIL_RE.test(to)) throw new Error("Enter a valid email address for the test.");
+    return { token: text(data.token, 200), to };
+  })
+  .handler(async ({ data }) => {
+    await assertOpsToken(data.token);
+    const { deliverMail, testEmail } = await import("@/lib/shippy-mail.server");
+    const mail = await testEmail();
+    const result = await deliverMail({
+      to: data.to,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+    });
+    return { ok: result.status === "sent", status: result.status, error: result.error };
   });
 
 /** Next unused tracking number, built from the admin's prefix and length. */
