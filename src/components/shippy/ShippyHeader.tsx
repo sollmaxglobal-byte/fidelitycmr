@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { NavoraLogo } from "./NavoraLogo";
+import { PhoneLinks } from "./PhoneLinks";
 import { useSiteInfo } from "@/hooks/useSiteName";
 
 const serviceLinks = [
@@ -58,7 +59,7 @@ export function ShippyHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   const [mobileServices, setMobileServices] = useState(false);
-  const { siteName, contactEmail } = useSiteInfo();
+  const { siteName, contactEmail, supportPhones } = useSiteInfo();
 
   return (
     <header className="relative z-50 bg-white shadow-lg">
@@ -73,7 +74,7 @@ export function ShippyHeader() {
               </div>
               <div className="hidden items-center space-x-2 md:flex">
                 <i className="fas fa-phone text-primary-200" />
-                <span>TOLL FREE Support</span>
+                <PhoneLinks numbers={supportPhones} tone="dark" layout="inline" showLabel={false} />
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -275,6 +276,12 @@ export function ShippyHeader() {
               >
                 Contact
               </Link>
+              <div className="border-t border-gray-200 px-3 pb-1 pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  Call or SMS
+                </p>
+                <PhoneLinks numbers={supportPhones} />
+              </div>
               <div className="border-t border-gray-200 pt-4">
                 <Link
                   to="/contact"

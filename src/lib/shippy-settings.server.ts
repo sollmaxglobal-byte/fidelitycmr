@@ -18,6 +18,13 @@ export type PaymentMethod = {
   enabled: boolean;
 };
 
+/** A public support line customers can call or text. */
+export type SupportPhone = {
+  id: string;
+  label: string;
+  number: string;
+};
+
 export type ShippySettings = {
   siteName: string;
   trackingPrefix: string;
@@ -30,6 +37,7 @@ export type ShippySettings = {
   tawkPropertyId: string;
   tawkWidgetId: string;
   paymentMethods: PaymentMethod[];
+  supportPhones: SupportPhone[];
 };
 
 export type PublicOpsSettings = Omit<ShippySettings, "adminPasswordHash">;
@@ -42,6 +50,9 @@ const SETTINGS_FILE = "settings.json";
 export const DEFAULT_SITE_NAME = "Navora Logistics";
 export const DEFAULT_ADMIN_EMAIL = "navoralogisticsltd@gmail.com";
 export const DEFAULT_ADMIN_PASSWORD = "Navora-Ops#7Kq9";
+/** Placeholder line the admin replaces with the real support number. */
+export const DEFAULT_SUPPORT_PHONE = "+1 (619) 555-0142";
+export const SUPPORT_PHONES_MAX = 6;
 
 export function hashPassword(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -88,6 +99,7 @@ function defaults(): ShippySettings {
       { id: "mobile-money", name: "Mobile money", details: "", enabled: true },
       { id: "cash-on-delivery", name: "Cash on delivery", details: "", enabled: true },
     ],
+    supportPhones: [{ id: "main", label: "Support line", number: DEFAULT_SUPPORT_PHONE }],
   };
 }
 
@@ -113,6 +125,29 @@ export function normalisePaymentMethods(input: unknown): PaymentMethod[] {
       };
     })
     .filter((method) => method.name.length > 0);
+}
+
+/** Keeps support lines within sane bounds before they are stored. */
+export function normaliseSupportPhones(input: unknown): SupportPhone[] {
+  if (!Array.isArray(input)) return [];
+  return input
+    .slice(0, SUPPORT_PHONES_MAX)
+    .map((raw, index) => {
+      const item = (raw ?? {}) as Partial<SupportPhone>;
+      return {
+        id:
+          String(item.id ?? "")
+            .trim()
+            .slice(0, 40) || `phone-${index + 1}`,
+        label: String(item.label ?? "")
+          .trim()
+          .slice(0, 40),
+        number: String(item.number ?? "")
+          .trim()
+          .slice(0, 40),
+      };
+    })
+    .filter((phone) => phone.number.length > 0);
 }
 
 /**

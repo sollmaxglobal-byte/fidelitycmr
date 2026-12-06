@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ShippyLayout } from "@/components/shippy/ShippyLayout";
+import { PhoneLinks } from "@/components/shippy/PhoneLinks";
+import { useSiteInfo } from "@/hooks/useSiteName";
 
 export const Route = createFileRoute("/track-order")({
   head: () => ({
@@ -56,6 +58,7 @@ function TrackOrderPage() {
   const navigate = useNavigate();
   const [trackingNumber, setTrackingNumber] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { supportPhones } = useSiteInfo();
 
   return (
     <ShippyLayout>
@@ -273,13 +276,13 @@ function TrackOrderPage() {
                   <i className="fas fa-envelope mr-2" />
                   Contact Support
                 </Link>
-                <a
-                  href="tel:+123456789"
-                  className="inline-flex items-center rounded-lg border border-white px-6 py-3 text-base font-medium text-white transition-colors hover:bg-primary-700"
-                >
-                  <i className="fas fa-phone-alt mr-2" />
-                  Call Us
-                </a>
+                <div className="inline-flex flex-col justify-center rounded-lg border border-white px-6 py-3 text-left">
+                  <span className="text-sm font-medium text-white">
+                    <i className="fas fa-phone-alt mr-2" />
+                    Call or SMS
+                  </span>
+                  <PhoneLinks numbers={supportPhones} tone="dark" className="mt-1" />
+                </div>
               </div>
             </div>
             <div className="hidden lg:block">

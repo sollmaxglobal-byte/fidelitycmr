@@ -64,7 +64,7 @@ export function OpsNewShipmentTab({ token, onExpired }: { token: string; onExpir
     <OpsCard
       title="Add tracking"
       icon={PackagePlus}
-      description="Register a shipment so its tracking number works on the public tracking page."
+      description="Register a shipment so its tracking number works on the public tracking page. The recipient is emailed automatically."
     >
       <form
         className="space-y-6"

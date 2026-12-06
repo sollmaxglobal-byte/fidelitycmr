@@ -284,6 +284,7 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkEnabled: boolean;
       tawkPropertyId: string;
       tawkWidgetId: string;
+      supportPhones: { id?: string; label?: string; number?: string }[];
       newPassword: string;
     }) => {
       const siteName = text(data.siteName, 60);
@@ -309,6 +310,7 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
         tawkEnabled: data.tawkEnabled === true,
         tawkPropertyId: text(data.tawkPropertyId, 60),
         tawkWidgetId: text(data.tawkWidgetId, 60),
+        supportPhones: Array.isArray(data.supportPhones) ? data.supportPhones : [],
         newPassword,
       };
     },
@@ -317,6 +319,7 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
     await assertOpsToken(data.token);
     const {
       hashPassword,
+      normaliseSupportPhones,
       normaliseTrackingLength,
       normaliseTrackingPrefix,
       opsToken,
@@ -333,6 +336,7 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       tawkEnabled: data.tawkEnabled,
       tawkPropertyId: data.tawkPropertyId,
       tawkWidgetId: data.tawkWidgetId,
+      supportPhones: normaliseSupportPhones(data.supportPhones),
       ...(data.newPassword ? { adminPasswordHash: hashPassword(data.newPassword) } : {}),
     });
     return {
@@ -341,6 +345,7 @@ export const opsSaveSettings = createServerFn({ method: "POST" })
       siteName: saved.siteName,
       trackingPrefix: saved.trackingPrefix,
       trackingMaxLength: saved.trackingMaxLength,
+      supportPhones: saved.supportPhones,
     };
   });
 
@@ -361,7 +366,11 @@ export const opsNextTrackingNumber = createServerFn({ method: "POST" })
 export const getSiteInfo = createServerFn({ method: "POST" }).handler(async () => {
   const { readSettings } = await import("@/lib/shippy-settings.server");
   const settings = await readSettings();
-  return { siteName: settings.siteName, contactEmail: settings.contactEmail };
+  return {
+    siteName: settings.siteName,
+    contactEmail: settings.contactEmail,
+    supportPhones: settings.supportPhones,
+  };
 });
 
 /** Public list of ways to pay, shown on the tracking page invoice. */

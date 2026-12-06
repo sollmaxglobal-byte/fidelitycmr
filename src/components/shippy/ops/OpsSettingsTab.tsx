@@ -1,7 +1,18 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Globe2, Hash, Loader2, MessageCircle, Save, Settings2 } from "lucide-react";
+import {
+  ExternalLink,
+  Globe2,
+  Hash,
+  Loader2,
+  MessageCircle,
+  Phone,
+  Plus,
+  Save,
+  Settings2,
+  Trash2,
+} from "lucide-react";
 import { opsSaveSettings, opsSettings } from "@/lib/shippy.functions";
-import { OpsCard, OpsNotice, opsField, opsHint, opsLabel, opsPrimary } from "./OpsUi";
+import { OpsCard, OpsNotice, opsField, opsHint, opsLabel, opsPrimary, opsSecondary } from "./OpsUi";
 
 type Settings = Awaited<ReturnType<typeof opsSettings>>;
 type FormState = Settings & { newPassword: string };
@@ -43,6 +54,41 @@ export function OpsSettingsTab({
 
   const set = (key: keyof FormState, value: string | number) =>
     setForm((current) => (current ? { ...current, [key]: value } : current));
+
+  const setPhone = (index: number, key: "label" | "number", value: string) =>
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            supportPhones: current.supportPhones.map((phone, position) =>
+              position === index ? { ...phone, [key]: value } : phone,
+            ),
+          }
+        : current,
+    );
+
+  const addPhone = () =>
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            supportPhones: [
+              ...current.supportPhones,
+              { id: `phone-${Date.now()}`, label: "", number: "" },
+            ],
+          }
+        : current,
+    );
+
+  const removePhone = (index: number) =>
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            supportPhones: current.supportPhones.filter((_, position) => position !== index),
+          }
+        : current,
+    );
 
   const propertyId = form.tawkPropertyId.trim();
   const widgetId = form.tawkWidgetId.trim() || "default";
@@ -87,6 +133,7 @@ export function OpsSettingsTab({
               tawkEnabled: form.tawkEnabled,
               tawkPropertyId: form.tawkPropertyId,
               tawkWidgetId: form.tawkWidgetId,
+              supportPhones: form.supportPhones,
               newPassword: form.newPassword,
             },
           });
@@ -98,6 +145,7 @@ export function OpsSettingsTab({
             siteName: result.siteName,
             trackingPrefix: result.trackingPrefix,
             trackingMaxLength: result.trackingMaxLength,
+            supportPhones: result.supportPhones,
           });
           setNotice("Settings saved.");
         } catch (err) {
@@ -207,6 +255,55 @@ export function OpsSettingsTab({
               className={opsField}
             />
           </label>
+        </div>
+      </OpsCard>
+
+      <OpsCard
+        title="Support phone numbers"
+        icon={Phone}
+        description="Shown on the website so customers can call or send an SMS. Add every line your team answers."
+      >
+        <div className="space-y-3">
+          {form.supportPhones.map((phone, index) => (
+            <div
+              key={phone.id}
+              className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_1fr_auto]"
+            >
+              <label className={opsLabel}>
+                Label
+                <input
+                  value={phone.label}
+                  onChange={(event) => setPhone(index, "label", event.target.value)}
+                  placeholder="e.g. Sales line"
+                  className={opsField}
+                />
+              </label>
+              <label className={opsLabel}>
+                Phone number
+                <input
+                  type="tel"
+                  value={phone.number}
+                  onChange={(event) => setPhone(index, "number", event.target.value)}
+                  placeholder="e.g. +1 619 555 0142"
+                  className={opsField}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => removePhone(index)}
+                aria-label={`Remove ${phone.number || "phone number"}`}
+                className="inline-flex items-center justify-center self-end rounded-lg border border-slate-300 bg-white p-2 text-slate-500 transition hover:border-red-300 hover:text-red-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={addPhone} className={opsSecondary}>
+            <Plus className="h-4 w-4" /> Add another number
+          </button>
+          <span className={opsHint}>
+            Each number gets one-tap Call and SMS links. Remove a line to hide it from the site.
+          </span>
         </div>
       </OpsCard>
 

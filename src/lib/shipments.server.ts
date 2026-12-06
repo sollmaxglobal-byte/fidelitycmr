@@ -1,7 +1,12 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Place, Shipment, ShipmentStatus, TrackingEvent } from "@/data/shipments";
-import { confirmationEmail, deliverMail, updateEmail } from "@/lib/shippy-mail.server";
+import {
+  confirmationEmail,
+  createdEmail,
+  deliverMail,
+  updateEmail,
+} from "@/lib/shippy-mail.server";
 import { geocodePlace } from "@/lib/geocode.server";
 import { listJson, readJson, storageReady, writeJson } from "@/lib/shippy-storage.server";
 
@@ -46,6 +51,30 @@ const shipmentPath = (number: string) => `${SHIPMENT_DIR}/${recordKey(number)}.j
 
 function mailId() {
   return `mail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+/**
+ * Emails the shipment's receiver and records the result in the outbox. Every
+ * shipment carries the recipient's email, so the receiver is notified
+ * automatically when it is created and on every later tracking update.
+ */
+async function notifyReceiver(
+  shipment: Shipment,
+  mail: { subject: string; html: string },
+): Promise<OutboxItem[]> {
+  const email = shipment.recipient.email?.trim().toLowerCase();
+  if (!email) return [];
+  const result = await deliverMail({ to: email, subject: mail.subject, html: mail.html });
+  return [
+    {
+      id: mailId(),
+      to: email,
+      subject: mail.subject,
+      status: result.status,
+      createdAt: new Date().toISOString(),
+      error: result.error,
+    },
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -360,7 +389,16 @@ async function createShipmentNow(input: CreateShipmentInput) {
     } catch {
       return { ok: false as const, message: "The shipment could not be saved. Please try again." };
     }
-    return { ok: true as const, shipment };
+    const notifications = await notifyReceiver(shipment, createdEmail(shipment));
+    if (notifications.length) {
+      try {
+        const outbox = await storageOutbox();
+        await writeJson(OUTBOX_FILE, [...notifications, ...outbox].slice(0, 40));
+      } catch (error) {
+        console.warn("[shipments] could not record created-shipment email:", error);
+      }
+    }
+    return { ok: true as const, shipment, notified: notifications.length };
   }
 
   const store = await load();
@@ -374,7 +412,12 @@ async function createShipmentNow(input: CreateShipmentInput) {
   if (!(await persist(store))) {
     return { ok: false as const, message: "The shipment could not be saved. Please try again." };
   }
-  return { ok: true as const, shipment };
+  const notifications = await notifyReceiver(shipment, createdEmail(shipment));
+  if (notifications.length) {
+    store.outbox = [...notifications, ...store.outbox].slice(0, 40);
+    await persist(store);
+  }
+  return { ok: true as const, shipment, notified: notifications.length };
 }
 
 export type AddTrackingUpdateInput = {
@@ -427,22 +470,32 @@ async function addTrackingUpdateNow(input: AddTrackingUpdateInput) {
   const mail = updateEmail(shipment, event);
   const key = recordKey(shipment.trackingNumber);
   const subscribers = useStorage ? await storageSubscribers() : null;
-  const recipients = useStorage
+  const subscriberList = useStorage
     ? (subscribers![key] ?? [])
     : store!.subscribers.filter(
         (s) => normalise(s.trackingNumber) === normalise(shipment.trackingNumber),
       );
 
+  // The receiver gets every update automatically, alongside anyone who
+  // subscribed on the tracking page. Duplicates are sent once.
+  const recipients: string[] = [];
+  for (const subscriber of subscriberList) {
+    const email = subscriber.email.trim().toLowerCase();
+    if (email && !recipients.includes(email)) recipients.push(email);
+  }
+  const receiver = shipment.recipient.email?.trim().toLowerCase();
+  if (receiver && !recipients.includes(receiver)) recipients.push(receiver);
+
   const newOutbox: OutboxItem[] = [];
-  for (const recipient of recipients) {
+  for (const email of recipients) {
     const result = await deliverMail({
-      to: recipient.email,
+      to: email,
       subject: mail.subject,
       html: mail.html,
     });
     newOutbox.push({
       id: mailId(),
-      to: recipient.email,
+      to: email,
       subject: mail.subject,
       status: result.status,
       createdAt: new Date().toISOString(),
