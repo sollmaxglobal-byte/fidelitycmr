@@ -57,6 +57,22 @@ function detailRow(label: string, value: string) {
   return `<tr><td style="padding:6px 0;color:#64748b;font-size:13px;width:130px">${label}</td><td style="padding:6px 0;font-size:14px;font-weight:600">${value}</td></tr>`;
 }
 
+export function createdEmail(shipment: Shipment) {
+  const body = `
+    <p style="margin:0 0 16px;font-size:14px;color:#334155">A shipment is now on its way to you. Use tracking number <strong>${shipment.trackingNumber}</strong> to follow its progress.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0">
+      ${detailRow("Status", shipment.status)}
+      ${detailRow("From", shipment.origin.label)}
+      ${detailRow("To", shipment.destination.label)}
+      ${detailRow("Expected", new Date(shipment.expectedAt).toUTCString())}
+    </table>
+    <p style="margin:18px 0 0;font-size:14px;color:#334155">We will email you again every time this shipment is updated.</p>`;
+  return {
+    subject: `Tracking created for ${shipment.trackingNumber}`,
+    html: shell("Your shipment has been registered", body),
+  };
+}
+
 export function updateEmail(shipment: Shipment, event: TrackingEvent) {
   const body = `
     <p style="margin:0 0 16px;font-size:14px;color:#334155">Your shipment <strong>${shipment.trackingNumber}</strong> has a new update.</p>

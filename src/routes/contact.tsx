@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShippyLayout } from "@/components/shippy/ShippyLayout";
+import { PhoneLinks } from "@/components/shippy/PhoneLinks";
 import { submitContactMessage } from "@/lib/shippy.functions";
 import { useSiteInfo } from "@/hooks/useSiteName";
 
@@ -47,7 +48,7 @@ function ContactPage() {
     message?: string;
   }>({ status: "idle" });
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const { contactEmail } = useSiteInfo();
+  const { contactEmail, supportPhones } = useSiteInfo();
 
   return (
     <ShippyLayout>
@@ -92,7 +93,7 @@ function ContactPage() {
               </div>
               <h3 className="mb-2 text-xl font-semibold text-gray-900">Call Us</h3>
               <p className="mb-4 text-gray-600">Our support team is available 24/7</p>
-              <p className="text-lg font-medium text-primary-600">TOLL FREE</p>
+              <PhoneLinks numbers={supportPhones} align="center" />
             </div>
             <div className="rounded-xl border border-gray-100 bg-white p-8 text-center shadow-lg transition-shadow hover:shadow-xl">
               <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary-50">

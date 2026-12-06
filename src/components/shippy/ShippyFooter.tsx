@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { NavoraLogo } from "./NavoraLogo";
+import { PhoneLinks } from "./PhoneLinks";
 import { useSiteInfo } from "@/hooks/useSiteName";
 
 const quickLinks = [
@@ -47,7 +48,7 @@ function FooterTrackForm() {
 }
 
 export function ShippyFooter() {
-  const { siteName, contactEmail } = useSiteInfo();
+  const { siteName, contactEmail, supportPhones } = useSiteInfo();
 
   return (
     <footer className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white">
@@ -119,8 +120,8 @@ export function ShippyFooter() {
                   <i className="fas fa-phone text-sm text-white" />
                 </div>
                 <div>
-                  <p className="text-sm text-gray-400">Call Us</p>
-                  <p className="text-white">TOLL FREE Support</p>
+                  <p className="text-sm text-gray-400">Call or SMS</p>
+                  <PhoneLinks numbers={supportPhones} tone="dark" />
                 </div>
               </div>
               <div className="flex items-start space-x-3">

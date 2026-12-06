@@ -157,7 +157,7 @@ export function OpsOverviewTab({
         <div className="lg:col-span-2">
           <OpsCard
             title={selected ? `New update · ${selected}` : "Publish a tracking update"}
-            description="Publishing an update emails every subscribed customer automatically."
+            description="Publishing an update emails the receiver and every subscribed customer automatically."
           >
             <form
               className="grid gap-4 sm:grid-cols-2"
@@ -291,7 +291,7 @@ export function OpsOverviewTab({
         <OpsCard
           title="Notification log"
           icon={Mail}
-          description="Every update emails all subscribers of that shipment."
+          description="Every update emails the receiver and all subscribers of that shipment."
         >
           <ul className="space-y-3">
             {overview.outbox.length === 0 && (
